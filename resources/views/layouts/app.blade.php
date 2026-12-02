@@ -26,8 +26,8 @@ $socialLinks = array_filter([
     
     <meta property="og:title" content="@yield('og_title', $siteName)">
     <meta property="og:description" content="@yield('og_description', 'Stays, Travels & Better Living')">
-    <meta property="og:image" content="@yield('og_image', asset('images/og-default.jpg'))">
-    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:image" content="@yield('og_image', asset('images/booktala-logo.png'))">
+    <meta property="og:url" content="@yield('canonical_url', url()->current())">
     <meta property="og:type" content="@yield('og_type', 'website')">
     <meta property="og:site_name" content="{{ $siteName }}">
     <meta property="og:locale" content="en_NG">
@@ -35,15 +35,19 @@ $socialLinks = array_filter([
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="@yield('twitter_title', $siteName)">
     <meta name="twitter:description" content="@yield('twitter_description', 'Stays, Travels & Better Living')">
-    <meta name="twitter:image" content="@yield('twitter_image', asset('images/og-default.jpg'))">
+    <meta name="twitter:image" content="@yield('twitter_image', asset('images/booktala-logo.png'))">
     @yield('extra_meta')
     
-    <meta name="geo.region" content="NG-LA">
-    <meta name="geo.placename" content="Lekki Phase 1, Lagos">
-    <meta name="geo.position" content="6.4474;3.4723">
-    <meta name="ICBM" content="6.4474, 3.4723">
+    @hasSection('geo_meta')
+        @yield('geo_meta')
+    @else
+        <meta name="geo.region" content="NG-LA">
+        <meta name="geo.placename" content="Lekki Phase 1, Lagos">
+        <meta name="geo.position" content="6.4474;3.4723">
+        <meta name="ICBM" content="6.4474, 3.4723">
+    @endif
     
-    <link rel="canonical" href="{{ url()->current() }}">
+    <link rel="canonical" href="@yield('canonical_url', url()->current())">
     @if($favicon)
     <link rel="icon" type="image/x-icon" href="{{ url('media/' . ltrim($favicon, '/')) }}">
     @else

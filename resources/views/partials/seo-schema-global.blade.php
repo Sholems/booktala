@@ -65,7 +65,7 @@
       },
       "url": "{{ url('/') }}",
       "logo": "{{ $logoUrl }}",
-      "image": "{{ asset('images/og-default.jpg') }}",
+      "image": "{{ asset('images/booktala-logo.png') }}",
       "telephone": "{{ $sitePhone }}",
       "email": "{{ $siteEmail }}",
       "priceRange": "₦₦₦₦",

@@ -3,7 +3,7 @@
 @php
     $blogImageUrl = $blog->image
         ? (\Illuminate\Support\Str::startsWith($blog->image, ['http://', 'https://']) ? $blog->image : url('media/' . ltrim($blog->image, '/')))
-        : asset('images/og-default.jpg');
+        : asset('images/booktala-logo.png');
     $blogExcerpt = (string) ($blog->meta_description ?: $blog->excerpt ?: \Illuminate\Support\Str::limit(strip_tags($blog->content), 155));
     $blogTitle = $blog->meta_title ?: ($blog->title . ' - BookTala Blog');
 @endphp

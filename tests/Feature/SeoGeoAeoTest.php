@@ -172,9 +172,44 @@ class SeoGeoAeoTest extends TestCase
 
         $this->assertStringContainsString('<meta property="og:title"', $content);
         $this->assertStringContainsString('<meta name="twitter:card" content="summary_large_image">', $content);
-        $this->assertStringContainsString('"@type": ["Apartment", "Accommodation"]', $content);
-        $this->assertStringContainsString('"@type": "BreadcrumbList"', $content);
+        $schema = $this->propertyStructuredData($content);
+        $this->assertSame(['Apartment', 'Accommodation'], $schema['@graph'][0]['@type']);
+        $this->assertSame('5 Glover Road, Ikoyi', $schema['@graph'][0]['address']['streetAddress']);
+        $this->assertArrayNotHasKey('amenityFeature', $schema['@graph'][0]);
+        $this->assertSame('BreadcrumbList', $schema['@graph'][1]['@type']);
+        $response->assertSee('<meta property="og:image" content="'.asset('images/booktala-logo.png').'">', false);
         $this->assertStringContainsString('Signature 3-Bedroom Ikoyi Suite', $content);
+
+        config(['app.url' => 'https://booktala.test']);
+        $canonical = 'https://booktala.test/apartments/'.$property->slug;
+        $property->update([
+            'meta_title' => 'Ikoyi "Signature" Suite',
+            'meta_description' => 'Stay near Glover Road & explore Ikoyi.',
+        ]);
+        $property->images()->create(['image_path' => 'https://cdn.example.test/gallery.jpg', 'sort_order' => 0]);
+        $property->images()->create([
+            'image_path' => 'https://cdn.example.test/primary.jpg',
+            'is_primary' => true,
+            'sort_order' => 1,
+        ]);
+
+        $this->get(route('properties.show', $property->slug).'?utm_source=example')->assertOk()
+            ->assertSee('<title>Ikoyi &quot;Signature&quot; Suite</title>', false)
+            ->assertSee('<meta name="description" content="Stay near Glover Road &amp; explore Ikoyi.">', false)
+            ->assertSee('<link rel="canonical" href="'.$canonical.'">', false)
+            ->assertSee('<meta property="og:url" content="'.$canonical.'">', false)
+            ->assertSee('<meta property="og:image" content="https://cdn.example.test/primary.jpg">', false)
+            ->assertSee('<meta name="twitter:image" content="https://cdn.example.test/primary.jpg">', false)
+            ->assertSee('https://www.facebook.com/sharer/sharer.php?u='.rawurlencode($canonical), false)
+            ->assertSee('https://wa.me/?text='.rawurlencode($property->title.' '.$canonical), false)
+            ->assertSee('data-copy-link data-url="'.$canonical.'"', false)
+            ->assertDontSee('name="robots" content="noindex, follow"', false);
+
+        $property->update(['status' => 'inactive']);
+
+        $this->get(route('properties.show', $property->slug))->assertOk()
+            ->assertSee('<meta name="robots" content="noindex, follow">', false)
+            ->assertDontSee('data-property-share', false);
     }
 
     public function test_faq_page_contains_faqpage_schema_and_concise_aeo_answers(): void
@@ -291,11 +326,14 @@ class SeoGeoAeoTest extends TestCase
         $response->assertOk();
         $content = $response->getContent();
 
-        $this->assertStringContainsString('"@type": "AggregateRating"', $content);
-        $this->assertStringContainsString('"ratingValue": "5.0"', $content);
-        $this->assertStringContainsString('"reviewCount": 1', $content);
-        $this->assertStringContainsString('Dr. Babatunde Cole', $content);
-        $this->assertStringContainsString('Exceptional hospitality and flawless 24/7 power backup.', $content);
+        $accommodation = $this->propertyStructuredData($content)['@graph'][0];
+        $this->assertSame([
+            '@type' => 'AggregateRating',
+            'ratingValue' => 5,
+            'reviewCount' => 1,
+        ], $accommodation['aggregateRating']);
+        $this->assertSame('Dr. Babatunde Cole', $accommodation['review'][0]['author']['name']);
+        $this->assertSame('Exceptional hospitality and flawless 24/7 power backup.', $accommodation['review'][0]['reviewBody']);
     }
 
     public function test_blog_index_contains_collectionpage_and_itemlist_schema(): void
@@ -339,5 +377,12 @@ class SeoGeoAeoTest extends TestCase
         $blogResponse->assertOk();
         $this->assertStringContainsString('"@type": "SpeakableSpecification"', $blogResponse->getContent());
         $this->assertStringContainsString('.blog-headline', $blogResponse->getContent());
+    }
+
+    private function propertyStructuredData(string $content): array
+    {
+        $this->assertSame(1, preg_match('/<script type="application\/ld\+json" id="property-structured-data">(.*?)<\/script>/s', $content, $matches));
+
+        return json_decode($matches[1], true, flags: JSON_THROW_ON_ERROR);
     }
 }

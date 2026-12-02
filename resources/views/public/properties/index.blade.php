@@ -44,7 +44,7 @@
         "position": {{ $properties->firstItem() ? ($properties->firstItem() + $index) : ($index + 1) }},
         "url": "{{ route('properties.show', $prop->slug ?: $prop->id) }}",
         "name": {{ json_encode($prop->title) }},
-        "image": "{{ $prop->primaryImage ? $prop->primaryImage->image_path : asset('images/og-default.jpg') }}"
+        "image": "{{ $prop->primaryImage ? $prop->primaryImage->image_path : asset('images/booktala-logo.png') }}"
       }@if(!$loop->last),@endif
       @endforeach
     ]

@@ -133,6 +133,8 @@
         <p class="text-sm text-gray-500 mt-1">Select multiple images (first image will be primary)</p>
     </div>
     
+    @include('admin.properties._seo', ['property' => null])
+
     <div class="mt-6">
         <button type="submit" class="bg-primary text-white px-6 py-2 rounded hover:bg-primary/90">Create Property</button>
     </div>

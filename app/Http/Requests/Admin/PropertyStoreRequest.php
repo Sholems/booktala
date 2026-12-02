@@ -34,6 +34,8 @@ class PropertyStoreRequest extends FormRequest
             'status' => 'nullable|in:active,inactive,maintenance',
             'is_featured' => 'nullable|boolean',
             'short_description' => 'nullable|string|max:191',
+            'meta_title' => 'nullable|string|max:70',
+            'meta_description' => 'nullable|string|max:160',
             'house_rules' => 'nullable|string',
             'cancellation_policy' => 'nullable|string',
             // Blank owner = the company; blank site = its own one-unit site (see Property::booted).

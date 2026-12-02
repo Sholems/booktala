@@ -1,134 +1,53 @@
 @extends('layouts.app')
 
 @php
-    $primaryImageUrl = $property->images->first()?->image_path ? asset($property->images->first()->image_path) : asset('images/og-default.jpg');
-    $seoDescription = (string) ($property->meta_description ?: $property->short_description ?: ('Book ' . $property->title . ' in ' . ($property->city ?? 'Lagos') . '. Luxury serviced shortlet apartment with 24/7 power, high-speed WiFi, air conditioning, and top-tier security. Direct rates from ₦' . number_format($property->price_per_night) . '/night.'));
-    $pageTitle = $property->meta_title ?: ($property->title . ' - Luxury Shortlet in ' . ($property->city ?? 'Lagos') . ' | BookTala');
+    $canonicalUrl = rtrim(config('app.url'), '/') . route('properties.show', $property->slug, absolute: false);
+    $location = implode(', ', array_unique(array_filter([$property->city, $property->state])));
+    $seoTitle = $property->meta_title ?: ($property->title . ($location ? " in {$location}" : '') . ' | BookTala');
+    $listingDescription = Str::squish(strip_tags($property->short_description ?: $property->description ?? ''));
+    $seoDescription = $property->meta_description ?: Str::limit(
+        $listingDescription ?: ("View {$property->title}" . ($location ? " in {$location}" : '') . ' on BookTala.'),
+        157,
+    );
+    $propertyPhotos = $property->images->sortByDesc('is_primary')
+        ->pluck('image_path')
+        ->filter(fn ($url) => Str::startsWith($url ?? '', ['https://', 'http://', '//']))
+        ->map(fn ($url) => Str::startsWith($url, '//') ? parse_url($canonicalUrl, PHP_URL_SCHEME) . ':' . $url : $url)
+        ->unique()->values();
+    $previewImageUrl = $propertyPhotos->first() ?? asset('images/booktala-logo.png');
 @endphp
 
-@section('title', $pageTitle)
+@section('title', $seoTitle)
 @section('meta_description', $seoDescription)
 @section('meta_keywords', (string) $property->meta_keywords)
+@section('canonical_url', $canonicalUrl)
 
-@section('og_title', $pageTitle)
+@section('og_title', $seoTitle)
 @section('og_description', $seoDescription)
-@section('og_image', $primaryImageUrl)
-@section('og_type', 'place')
+@section('og_image', $previewImageUrl)
 
-@section('twitter_title', $pageTitle)
+@section('twitter_title', $seoTitle)
 @section('twitter_description', $seoDescription)
-@section('twitter_image', $primaryImageUrl)
+@section('twitter_image', $previewImageUrl)
+
+@if ($property->status !== 'active')
+    @section('extra_meta')
+        <meta name="robots" content="noindex, follow">
+    @endsection
+@endif
+
+@section('geo_meta')
+    @if ($location)
+        <meta name="geo.placename" content="{{ $location }}">
+    @endif
+    @if ($property->latitude !== null && $property->longitude !== null)
+        <meta name="geo.position" content="{{ $property->latitude }};{{ $property->longitude }}">
+        <meta name="ICBM" content="{{ $property->latitude }}, {{ $property->longitude }}">
+    @endif
+@endsection
 
 @push('schema')
-<script type="application/ld+json">
-{
-  "@@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": ["Apartment", "Accommodation"],
-      "@id": "{{ url()->current() }}#apartment",
-      "name": "{{ $property->title }}",
-      "description": {{ json_encode($seoDescription) }},
-      "url": "{{ url()->current() }}",
-      "image": [
-        @foreach($property->images as $img)
-        "{{ $img->image_path }}"@if(!$loop->last),@endif
-        @endforeach
-      ],
-      "numberOfRooms": {{ $property->bedrooms ?? 1 }},
-      "numberOfBedrooms": {{ $property->bedrooms ?? 1 }},
-      "numberOfBathroomsTotal": {{ $property->bathrooms ?? 1 }},
-      "occupancy": {
-        "@type": "QuantitativeValue",
-        "maxValue": {{ $property->max_guests ?? 2 }}
-      },
-      "address": {
-        "@type": "PostalAddress",
-        "streetAddress": "{{ $property->address ?? 'Plot 14, Admiralty Way, Lekki Phase 1' }}",
-        "addressLocality": "{{ $property->city ?? 'Lekki Phase 1' }}",
-        "addressRegion": "{{ $property->state ?? 'Lagos' }}",
-        "addressCountry": "NG"
-      },
-      @if($property->latitude && $property->longitude)
-      "geo": {
-        "@type": "GeoCoordinates",
-        "latitude": {{ (float) $property->latitude }},
-        "longitude": {{ (float) $property->longitude }}
-      },
-      @endif
-      "offers": {
-        "@type": "Offer",
-        "price": "{{ (float) $property->price_per_night }}",
-        "priceCurrency": "NGN",
-        "availability": "https://schema.org/InStock",
-        "url": "{{ url()->current() }}",
-        "validFrom": "{{ now()->toIso8601String() }}"
-      },
-      "amenityFeature": [
-        { "@type": "LocationFeatureSpecification", "name": "24/7 Uninterrupted Power Supply", "value": true },
-        { "@type": "LocationFeatureSpecification", "name": "High-Speed Fiber WiFi", "value": true },
-        { "@type": "LocationFeatureSpecification", "name": "Air Conditioning", "value": true },
-        { "@type": "LocationFeatureSpecification", "name": "24/7 Gated Security & CCTV", "value": true }
-        @foreach($property->amenities as $amenity)
-        ,{ "@type": "LocationFeatureSpecification", "name": "{{ $amenity->name }}", "value": true }
-        @endforeach
-      ]
-      @if($property->review_count > 0)
-      ,"aggregateRating": {
-        "@type": "AggregateRating",
-        "ratingValue": "{{ number_format($property->average_rating, 1) }}",
-        "reviewCount": {{ $property->review_count }},
-        "bestRating": "5",
-        "worstRating": "1"
-      }
-      @if($property->reviews && $property->reviews->where('is_published', true)->count() > 0)
-      ,"review": [
-        @foreach($property->reviews->where('is_published', true)->take(5) as $rev)
-        {
-          "@type": "Review",
-          "reviewRating": {
-            "@type": "Rating",
-            "ratingValue": "{{ $rev->overall_rating ?? 5 }}",
-            "bestRating": "5"
-          },
-          "author": {
-            "@type": "Person",
-            "name": "{{ $rev->user->name ?? 'Verified Guest' }}"
-          },
-          "reviewBody": {{ json_encode($rev->comment ?? '') }}
-        }@if(!$loop->last),@endif
-        @endforeach
-      ]
-      @endif
-      @endif
-    },
-    {
-      "@type": "BreadcrumbList",
-      "@id": "{{ url()->current() }}#breadcrumb",
-      "itemListElement": [
-        {
-          "@type": "ListItem",
-          "position": 1,
-          "name": "Home",
-          "item": "{{ route('home') }}"
-        },
-        {
-          "@type": "ListItem",
-          "position": 2,
-          "name": "Apartments",
-          "item": "{{ route('properties.index') }}"
-        },
-        {
-          "@type": "ListItem",
-          "position": 3,
-          "name": "{{ $property->title }}",
-          "item": "{{ url()->current() }}"
-        }
-      ]
-    }
-  ]
-}
-</script>
+    @include('public.properties._schema')
 @endpush
 
 @push('styles')
@@ -183,6 +102,9 @@
                 <div class="mb-4 md:mb-8">
                     <h1 class="text-xl md:text-3xl font-bold mb-1 md:mb-2">{{ $property->title }}</h1>
                     <p class="text-gray-600 text-sm"><i class="fas fa-map-marker-alt mr-1 md:mr-2"></i>{{ $property->address }}, {{ $property->city }}, {{ $property->state }}</p>
+                    @if ($property->status === 'active')
+                        @include('public.properties._share')
+                    @endif
                 </div>
 
                 <div class="flex gap-3 md:gap-6 mb-4 md:mb-8 text-center overflow-x-auto">

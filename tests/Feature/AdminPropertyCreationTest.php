@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Property;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -22,8 +23,10 @@ class AdminPropertyCreationTest extends TestCase
         $this->from($form)->post(route('admin.properties.store'), array_replace($this->propertyData(), [
             'short_description' => $longValue,
             'address' => $longValue,
+            'meta_title' => str_repeat('x', 71),
+            'meta_description' => str_repeat('x', 161),
         ]))->assertRedirect($form)
-            ->assertSessionHasErrors(['short_description', 'address'])
+            ->assertSessionHasErrors(['short_description', 'address', 'meta_title', 'meta_description'])
             ->assertSessionHasInput('description', $this->propertyData()['description']);
 
         $this->assertDatabaseCount('properties', 0);
@@ -51,6 +54,34 @@ class AdminPropertyCreationTest extends TestCase
         $path = 'property-images/'.$image->hashName();
         $this->assertDatabaseHas('property_images', ['image_path' => $path, 'is_primary' => true]);
         $disk->assertExists($path);
+    }
+
+    public function test_admin_can_set_update_and_clear_property_seo_fields(): void
+    {
+        $this->signInAsAdmin();
+        $this->get(route('admin.properties.create'))->assertOk()->assertSee('SEO meta description');
+
+        $this->post(route('admin.properties.store'), $this->propertyData() + [
+            'meta_title' => 'Lekki furnished apartment',
+            'meta_description' => 'A private stay near Admiralty Way.',
+        ])->assertRedirect(route('admin.properties.index'))->assertSessionHasNoErrors();
+
+        $property = Property::firstOrFail();
+        $this->assertSame('Lekki furnished apartment', $property->meta_title);
+        $this->assertSame('A private stay near Admiralty Way.', $property->meta_description);
+        $this->get(route('admin.properties.edit', $property))->assertOk()->assertSee($property->meta_description);
+        $update = $this->propertyData() + ['slug' => $property->slug, 'status' => 'active', 'is_featured' => false];
+
+        $this->put(route('admin.properties.update', $property), $update + [
+            'meta_title' => 'Lekki Apartment | BookTala',
+            'meta_description' => '',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('properties', [
+            'id' => $property->id,
+            'meta_title' => 'Lekki Apartment | BookTala',
+            'meta_description' => null,
+        ]);
     }
 
     private function signInAsAdmin(): void
