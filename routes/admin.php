@@ -62,7 +62,7 @@ Route::prefix('admin')->middleware(['auth', 'role:super_admin|admin'])->group(fu
         ->middlewareFor('destroy', 'can:property.delete');
     Route::patch('/properties/{property}/status', [PropertyController::class, 'updateStatus'])->name('admin.properties.status')->middleware('can:property.edit');
     Route::patch('/properties/{property}/featured', [PropertyController::class, 'toggleFeatured'])->name('admin.properties.featured')->middleware('can:property.edit');
-    Route::post('/properties/bulk-action', [PropertyController::class, 'bulkAction'])->name('admin.properties.bulk-action')->middleware('can:property.delete');
+    Route::post('/properties/bulk-action', [PropertyController::class, 'bulkAction'])->name('admin.properties.bulk-action');
 
     Route::get('/room-types', [RoomTypeController::class, 'index'])->name('admin.room-types.index')->middleware('can:property.view');
     Route::get('/room-types/create', [RoomTypeController::class, 'create'])->name('admin.room-types.create')->middleware('can:property.view');

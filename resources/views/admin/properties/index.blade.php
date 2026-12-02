@@ -42,9 +42,18 @@
     </form>
 </div>
 
+@if ($errors->any())
+    <div class="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-red-700" role="alert">
+        {{ $errors->first() }}
+    </div>
+@endif
+
+<form id="bulkActionForm" method="POST" action="{{ route('admin.properties.bulk-action') }}">
+    @csrf
+    <input type="hidden" name="action">
+</form>
+
 <div class="bg-white rounded-lg shadow overflow-hidden table-responsive">
-    <form id="bulkActionForm" method="POST" action="{{ route('admin.properties.bulk-action') }}">
-        @csrf
         <table class="min-w-full mobile-card-table">
             <thead class="bg-gray-50">
                 <tr>
@@ -63,7 +72,7 @@
                 @forelse($properties as $property)
                 <tr>
                     <td class="px-6 py-4">
-                        <input type="checkbox" name="property_ids[]" value="{{ $property->id }}" class="property-checkbox rounded border-gray-300">
+                        <input type="checkbox" form="bulkActionForm" name="property_ids[]" value="{{ $property->id }}" class="property-checkbox rounded border-gray-300">
                     </td>
                     <td class="px-6 py-4" data-label="Title">{{ $property->title }}</td>
                     <td class="px-6 py-4" data-label="Location">{{ $property->city }}, {{ $property->state }}</td>
@@ -80,11 +89,13 @@
                 <td class="px-6 py-4" data-label="Actions">
                     <a href="{{ route('admin.properties.show', $property->id) }}" class="text-primary hover:underline mr-3">View</a>
                     <a href="{{ route('admin.properties.edit', $property->id) }}" class="text-blue-600 hover:underline mr-3">Edit</a>
+                    @can('property.delete')
                     <form action="{{ route('admin.properties.destroy', $property->id) }}" method="POST" class="inline">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="text-red-600 hover:underline" onclick="return confirm('Are you sure you want to delete this property?')">Delete</button>
                     </form>
+                    @endcan
                 </td>
             </tr>
             @empty
@@ -94,17 +105,20 @@
             @endforelse
         </tbody>
     </table>
-    </form>
 </div>
 
 {{-- Bulk Actions Toolbar --}}
 <div id="bulkActionsToolbar" class="hidden fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-primary text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-4 z-50">
     <span id="selectedCount" class="font-medium">0 selected</span>
     <div class="flex gap-2">
+        @can('property.edit')
         <button type="button" onclick="bulkAction('active')" class="bg-green-600 px-3 py-1 rounded hover:bg-green-700">Set Active</button>
         <button type="button" onclick="bulkAction('inactive')" class="bg-gray-600 px-3 py-1 rounded hover:bg-gray-700">Set Inactive</button>
         <button type="button" onclick="bulkAction('featured')" class="bg-accent px-3 py-1 rounded hover:bg-yellow-700">Set Featured</button>
+        @endcan
+        @can('property.delete')
         <button type="button" onclick="bulkAction('delete')" class="bg-red-600 px-3 py-1 rounded hover:bg-red-700">Delete</button>
+        @endcan
     </div>
     <button type="button" onclick="clearSelection()" class="text-white hover:text-gray-300">
         <i class="fas fa-times"></i>
@@ -142,12 +156,8 @@ function bulkAction(action) {
     if (action === 'delete' && !confirm('Delete selected properties?')) return;
     
     const form = document.getElementById('bulkActionForm');
-    const input = document.createElement('input');
-    input.type = 'hidden';
-    input.name = 'action';
-    input.value = action;
-    form.appendChild(input);
-    form.submit();
+    form.elements.namedItem('action').value = action;
+    form.requestSubmit();
 }
 
 function clearSelection() {

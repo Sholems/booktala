@@ -10,14 +10,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
-use Spatie\MediaLibrary\HasMedia;
-use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
 
-class Unit extends Model implements HasMedia
+class Unit extends Model
 {
-    use HasFactory, HasSlug, InteractsWithMedia, LogsActivity;
+    use HasFactory, HasSlug, LogsActivity;
 
     protected $table = 'properties';
 

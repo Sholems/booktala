@@ -11,11 +11,17 @@ use App\Models\Owner;
 use App\Models\Property;
 use App\Models\PropertyImage;
 use App\Models\Site;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class PropertyController extends Controller
 {
+    private const DELETE_BLOCKED_MESSAGE = 'This selection has linked records. Set the property inactive to hide it from booking while keeping its history.';
+
     public function index(Request $request)
     {
         $query = Property::with(['images', 'amenities']);
@@ -136,14 +142,18 @@ class PropertyController extends Controller
 
     public function destroy(Property $property)
     {
-        $property->delete();
+        $response = redirect()->route('admin.properties.index');
 
-        return redirect()->route('admin.properties.index')->with('success', 'Property deleted');
+        return $this->deleteProperties([$property->id])
+            ? $response->with('success', 'Property deleted')
+            : $response->with('error', self::DELETE_BLOCKED_MESSAGE);
     }
 
     public function updateStatus(Request $request, Property $property)
     {
-        $property->update(['status' => $request->status]);
+        $property->update($request->validate([
+            'status' => 'required|in:active,inactive,maintenance',
+        ]));
 
         return back()->with('success', 'Status updated');
     }
@@ -157,10 +167,7 @@ class PropertyController extends Controller
 
     public function bulkAction(PropertyBulkActionRequest $request)
     {
-        $request->validated();
-
-        $ids = $request->property_ids;
-        $action = $request->action;
+        ['property_ids' => $ids, 'action' => $action] = $request->validated();
 
         switch ($action) {
             case 'active':
@@ -176,7 +183,9 @@ class PropertyController extends Controller
                 $message = 'Properties marked as featured';
                 break;
             case 'delete':
-                Property::whereIn('id', $ids)->delete();
+                if (! $this->deleteProperties($ids)) {
+                    return back()->with('error', self::DELETE_BLOCKED_MESSAGE);
+                }
                 $message = 'Properties deleted';
                 break;
             default:
@@ -184,6 +193,66 @@ class PropertyController extends Controller
         }
 
         return back()->with('success', $message);
+    }
+
+    private function deleteProperties(array $ids): bool
+    {
+        try {
+            return DB::transaction(function () use ($ids) {
+                $properties = Property::whereKey($ids)->orderBy('id')->lockForUpdate()->get();
+
+                // Preserve booking history even where the database would cascade the delete.
+                $hasLinkedRecords = Property::whereKey($properties->modelKeys())
+                    ->where(fn (Builder $query) => $query->whereHas('reservations')
+                        ->orWhereHas('managementAgreements')
+                        ->orWhereHas('financeEntries')
+                        ->orWhereHas('legacyRooms'))
+                    ->exists();
+
+                if ($hasLinkedRecords) {
+                    return false;
+                }
+
+                $images = PropertyImage::whereIn('property_id', $properties->modelKeys())->get();
+                foreach ($properties as $property) {
+                    $property->delete();
+                }
+
+                DB::afterCommit(fn () => $this->deleteStoredPropertyImages($images));
+
+                return true;
+            });
+        } catch (QueryException $exception) {
+            if (($exception->errorInfo[0] ?? null) === '23503') {
+                return false;
+            }
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * Delete locally/publicly stored image files when property images are removed.
+     *
+     * @param  iterable<PropertyImage>  $images
+     */
+    private function deleteStoredPropertyImages(iterable $images): void
+    {
+        foreach ($images as $image) {
+            $raw = trim((string) $image->getRawOriginal('image_path'));
+            if ($raw === '' || Str::startsWith($raw, ['http://', 'https://', '//', 'data:'])) {
+                continue;
+            }
+
+            foreach (['/storage/', 'storage/', '/media/', 'media/', 'public/'] as $prefix) {
+                if (Str::startsWith($raw, $prefix)) {
+                    $raw = Str::after($raw, $prefix);
+                    break;
+                }
+            }
+
+            Storage::disk('public')->delete(ltrim($raw, '/'));
+        }
     }
 
     /**
