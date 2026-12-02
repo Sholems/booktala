@@ -2,9 +2,6 @@
 
 namespace App\Http\Requests\Admin;
 
-use App\Models\Owner;
-use App\Models\Property;
-use App\Models\Site;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -20,11 +17,11 @@ class PropertyStoreRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title' => 'required',
+            'title' => 'required|string|max:191',
             'description' => 'required',
-            'address' => 'required',
-            'city' => 'required',
-            'state' => 'required',
+            'address' => 'required|string|max:191',
+            'city' => 'required|string|max:191',
+            'state' => 'required|string|max:191',
             'price_per_night' => 'required|numeric',
             'price_per_week' => 'nullable|numeric',
             'price_per_month' => 'nullable|numeric',
@@ -36,7 +33,7 @@ class PropertyStoreRequest extends FormRequest
             'max_nights' => 'nullable|integer|min:1',
             'status' => 'nullable|in:active,inactive,maintenance',
             'is_featured' => 'nullable|boolean',
-            'short_description' => 'nullable|string',
+            'short_description' => 'nullable|string|max:191',
             'house_rules' => 'nullable|string',
             'cancellation_policy' => 'nullable|string',
             // Blank owner = the company; blank site = its own one-unit site (see Property::booted).
