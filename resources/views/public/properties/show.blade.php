@@ -9,22 +9,37 @@
         $listingDescription ?: ("View {$property->title}" . ($location ? " in {$location}" : '') . ' on BookTala.'),
         157,
     );
-    $propertyPhotos = $property->images->sortByDesc('is_primary')
-        ->pluck('image_path')
-        ->filter(fn ($url) => Str::startsWith($url ?? '', ['https://', 'http://', '//']))
+    $shareablePhotos = $property->images->sortByDesc('is_primary')
+        ->filter(fn ($photo) => Str::startsWith($photo->image_path ?? '', ['https://', 'http://', '//']));
+    $propertyPhotos = $shareablePhotos->pluck('image_path')
         ->map(fn ($url) => Str::startsWith($url, '//') ? parse_url($canonicalUrl, PHP_URL_SCHEME) . ':' . $url : $url)
         ->unique()->values();
-    $previewImageUrl = $propertyPhotos->first() ?? asset('images/booktala-logo.png');
+    $previewPhoto = $shareablePhotos->first();
+    $hasShareJpeg = $property->status === 'active' && $previewPhoto?->publicStoragePath() !== null;
+    $previewImageUrl = $hasShareJpeg
+        ? rtrim(config('app.url'), '/') . route('properties.share-image', [$property->slug, $previewPhoto->id], absolute: false)
+        : ($propertyPhotos->first() ?? asset('images/booktala-logo.png'));
 @endphp
 
 @section('title', $seoTitle)
 @section('meta_description', $seoDescription)
 @section('meta_keywords', (string) $property->meta_keywords)
 @section('canonical_url', $canonicalUrl)
+@section('floating_whatsapp_display', 'hidden lg:flex')
 
 @section('og_title', $seoTitle)
 @section('og_description', $seoDescription)
 @section('og_image', $previewImageUrl)
+@section('og_image_details')
+    @if (Str::startsWith($previewImageUrl, 'https://'))
+        <meta property="og:image:secure_url" content="{{ $previewImageUrl }}">
+    @endif
+    @if ($hasShareJpeg)
+        <meta property="og:image:type" content="image/jpeg">
+        <meta property="og:image:width" content="{{ \App\Http\Controllers\Public\PropertyShareImageController::WIDTH }}">
+        <meta property="og:image:height" content="{{ \App\Http\Controllers\Public\PropertyShareImageController::HEIGHT }}">
+    @endif
+@endsection
 
 @section('twitter_title', $seoTitle)
 @section('twitter_description', $seoDescription)
@@ -52,87 +67,86 @@
 
 @push('styles')
 <style>
-    .image-gallery-main { height: 400px; object-fit: cover; }
-    .thumbnail.active { border: 3px solid var(--color-primary); }
-    .calendar-day { width: 36px; height: 36px; }
+    .thumbnail.active { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+    .calendar-day { width: 100%; min-height: 44px; }
     .calendar-day.disabled { background-color: #fee2e2; color: #9ca3af; cursor: not-allowed; }
     .calendar-day.available:hover { background-color: #dbeafe; cursor: pointer; }
     .calendar-day.check-in-date { background-color: var(--color-primary); color: white; }
     .calendar-day.check-out-date { background-color: var(--color-accent); color: white; }
     .calendar-day.in-range { background-color: #dbeafe; color: var(--color-primary); }
+    #gallery-lightbox::backdrop { background: rgb(0 0 0 / 0.95); }
+    html:has(#gallery-lightbox[open]) { overflow: hidden; }
+    @media (max-width: 1023px) {
+        html:has(.property-booking-bar) { scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+        body:has(.property-booking-bar) { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+        .property-booking-bar { padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
+    }
 </style>
 @endpush
 
 @section('content')
 <section class="py-4 md:py-8">
     <div class="container mx-auto px-4 md:px-6">
-        <nav class="text-xs md:text-sm text-gray-600 mb-3 md:mb-4">
+        <nav aria-label="Breadcrumb" class="mb-3 flex min-w-0 items-center gap-2 text-sm text-gray-600 md:mb-4">
             <a href="{{ route('home') }}" class="hover:text-primary">Home</a>
             <span class="mx-1 md:mx-2">/</span>
             <a href="{{ route('properties.index') }}" class="hover:text-primary">Apartments</a>
             <span class="mx-1 md:mx-2">/</span>
-            <span class="text-primary truncate">{{ $property->title }}</span>
+            <span class="min-w-0 truncate text-primary" aria-current="page">{{ $property->title }}</span>
         </nav>
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-8">
-            <div class="lg:col-span-2">
-                <div class="mb-4 md:mb-6">
-                    <div class="relative bg-gray-200 rounded-2xl overflow-hidden mb-3 md:mb-4 group cursor-pointer" onclick="openGalleryModal(0)">
-                        @if($property->images->first())
-                        <img src="{{ $property->images->first()->image_path }}" id="mainImage" alt="{{ $property->title }}" class="w-full h-52 md:h-96 object-cover group-hover:scale-[1.02] transition duration-300">
-                        <div class="absolute bottom-3 right-3 bg-black/70 hover:bg-black/90 backdrop-blur-sm text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
-                            <i class="fas fa-images"></i>
-                            <span>View all {{ $property->images->count() }} photos</span>
-                        </div>
-                        @else
-                        <div class="w-full h-52 md:h-96 bg-gray-300 flex items-center justify-center">
-                            <i class="fas fa-home text-4xl md:text-6xl text-gray-400"></i>
-                        </div>
-                        @endif
-                    </div>
-                    <div class="flex gap-2 overflow-x-auto pb-2 custom-scrollbar">
-                        @forelse($property->images as $idx => $image)
-                        <img src="{{ $image->image_path }}" onclick="setMainImage('{{ $image->image_path }}', {{ $idx }})" 
-                             class="w-16 md:w-24 h-12 md:h-20 object-cover rounded-lg cursor-pointer thumbnail {{ $image->is_primary ? 'active' : '' }}" data-index="{{ $idx }}">
-                        @empty
-                        @endforelse
-                    </div>
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-x-8">
+            <div class="min-w-0 lg:col-span-2 lg:col-start-1 lg:row-start-1">
+                <div class="mb-4">
+                    <h1 class="mb-1 break-words text-2xl font-bold leading-tight sm:text-3xl">{{ $property->title }}</h1>
+                    <p class="break-words text-sm text-gray-600"><i class="fas fa-map-marker-alt mr-1 md:mr-2" aria-hidden="true"></i>{{ implode(', ', array_unique(array_filter([$property->address, $property->city, $property->state]))) }}</p>
                 </div>
 
-                <div class="mb-4 md:mb-8">
-                    <h1 class="text-xl md:text-3xl font-bold mb-1 md:mb-2">{{ $property->title }}</h1>
-                    <p class="text-gray-600 text-sm"><i class="fas fa-map-marker-alt mr-1 md:mr-2"></i>{{ $property->address }}, {{ $property->city }}, {{ $property->state }}</p>
-                    @if ($property->status === 'active')
-                        @include('public.properties._share')
+                @if ($property->images->isNotEmpty())
+                    <button type="button" class="relative block w-full overflow-hidden rounded-2xl bg-gray-100" onclick="openGalleryModal()">
+                        <img src="{{ $property->images->first()->image_path }}" id="mainImage" alt=""
+                            fetchpriority="high" class="aspect-[4/3] w-full object-cover sm:aspect-video">
+                        <span class="absolute bottom-3 right-3 inline-flex items-center gap-2 rounded-lg bg-black/75 px-3 py-2 text-sm font-semibold text-white">
+                            <i class="fas fa-images" aria-hidden="true"></i> View {{ $property->images->count() }} {{ \Illuminate\Support\Str::plural('photo', $property->images->count()) }}
+                        </span>
+                    </button>
+                    @if ($property->images->count() > 1)
+                        <div aria-label="Property photo previews" class="mt-2 flex max-w-full gap-2 overflow-x-auto pb-1">
+                            @foreach ($property->images as $idx => $image)
+                                <button type="button" class="thumbnail h-12 w-16 shrink-0 overflow-hidden rounded-lg sm:h-16 sm:w-24 {{ $loop->first ? 'active' : '' }}"
+                                    aria-label="Preview photo {{ $loop->iteration }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}" onclick="setMainImage({{ $idx }})">
+                                    <img src="{{ $image->image_path }}" alt="" loading="lazy" decoding="async" class="h-full w-full object-cover">
+                                </button>
+                            @endforeach
+                        </div>
                     @endif
+                @else
+                    <div class="flex aspect-[16/9] items-center justify-center rounded-2xl bg-gray-100 text-sm text-gray-600">
+                        No photos available
+                    </div>
+                @endif
+
+                <div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    @foreach ([['bed', $property->bedrooms, 'Bedrooms'], ['bath', $property->bathrooms, 'Bathrooms'], ['user', $property->max_guests, 'Guests'], ['toilet', $property->toilets, 'Toilets']] as [$icon, $count, $label])
+                        <div class="flex min-w-0 items-center gap-2 rounded-lg bg-gray-100 px-2.5 py-2 text-sm text-gray-700">
+                            <i class="fas fa-{{ $icon }} text-primary" aria-hidden="true"></i>
+                            <span><strong>{{ $count }}</strong> {{ $label }}</span>
+                        </div>
+                    @endforeach
                 </div>
 
-                <div class="flex gap-3 md:gap-6 mb-4 md:mb-8 text-center overflow-x-auto">
-                    <div class="bg-gray-100 p-4 rounded-lg flex-1">
-                        <i class="fas fa-bed text-2xl text-primary mb-2"></i>
-                        <p class="font-bold">{{ $property->bedrooms }}</p>
-                        <p class="text-sm text-gray-600">Bedrooms</p>
-                    </div>
-                    <div class="bg-gray-100 p-4 rounded-lg flex-1">
-                        <i class="fas fa-bath text-2xl text-primary mb-2"></i>
-                        <p class="font-bold">{{ $property->bathrooms }}</p>
-                        <p class="text-sm text-gray-600">Bathrooms</p>
-                    </div>
-                    <div class="bg-gray-100 p-4 rounded-lg flex-1">
-                        <i class="fas fa-user text-2xl text-primary mb-2"></i>
-                        <p class="font-bold">{{ $property->max_guests }}</p>
-                        <p class="text-sm text-gray-600">Guests</p>
-                    </div>
-                    <div class="bg-gray-100 p-4 rounded-lg flex-1">
-                        <i class="fas fa-toilet text-2xl text-primary mb-2"></i>
-                        <p class="font-bold">{{ $property->toilets }}</p>
-                        <p class="text-sm text-gray-600">Toilets</p>
-                    </div>
-                </div>
+                @if ($property->status === 'active')
+                    @include('public.properties._share')
+                @endif
 
-                <div class="mb-8">
-                    <h2 class="text-2xl font-bold mb-4">About This Property</h2>
-                    <p class="text-gray-700 leading-relaxed">{{ $property->description }}</p>
+            </div>
+
+            @include('public.properties._booking')
+
+            <div class="min-w-0 lg:col-span-2 lg:col-start-1 lg:row-start-2">
+                <div class="mb-6 md:mb-8">
+                    <h2 class="mb-3 text-xl font-bold md:text-2xl">About This Property</h2>
+                    <p class="break-words leading-relaxed text-gray-700">{{ $property->description }}</p>
                 </div>
 
                 <div class="mb-8">
@@ -150,7 +164,7 @@
                 </div>
 
                 <!-- House Rules & Stay Requirements -->
-                <div class="mb-8 p-6 rounded-2xl bg-white border border-gray-200 shadow-sm">
+                <div class="mb-6 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6 md:mb-8">
                     <h2 class="text-xl md:text-2xl font-bold mb-4 text-gray-900 flex items-center gap-2.5">
                         <i class="fas fa-clipboard-list text-primary"></i> House Rules &amp; Stay Requirements
                     </h2>
@@ -206,7 +220,7 @@
                 </div>
 
                 <!-- Cancellation & Refund Policy -->
-                <div class="mb-8 p-6 rounded-2xl bg-white border border-gray-200 shadow-sm">
+                <div class="mb-6 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6 md:mb-8">
                     <h2 class="text-xl md:text-2xl font-bold mb-4 text-gray-900 flex items-center gap-2.5">
                         <i class="fas fa-shield-alt text-primary"></i> Cancellation &amp; Refund Policy
                     </h2>
@@ -297,109 +311,6 @@
                 @endif
             </div>
 
-            <div class="lg:col-span-1">
-                <div class="bg-white p-6 rounded-lg shadow-lg sticky top-24">
-                    <div class="text-center mb-6">
-                        <span class="text-3xl font-bold text-primary">₦{{ number_format($property->price_per_night) }}</span>
-                        <span class="text-gray-500">/night</span>
-                    </div>
-
-                    @if($property->price_per_week || $property->price_per_month)
-                    <div class="mb-4 text-sm">
-                        @if($property->price_per_week)
-                        <div class="flex justify-between py-2 border-b">
-                            <span class="text-gray-600">Weekly</span>
-                            <span class="font-bold">₦{{ number_format($property->price_per_week) }}</span>
-                        </div>
-                        @endif
-                        @if($property->price_per_month)
-                        <div class="flex justify-between py-2 border-b">
-                            <span class="text-gray-600">Monthly</span>
-                            <span class="font-bold">₦{{ number_format($property->price_per_month) }}</span>
-                        </div>
-                        @endif
-                    </div>
-                    @endif
-
-                    <div class="mb-4">
-                        <label class="block text-gray-700 text-sm mb-2">Select Dates</label>
-                        <div id="availability-calendar" class="border rounded-lg p-3 bg-gray-50">
-                            <div class="flex justify-between items-center mb-3">
-                                <button type="button" id="prev-month" class="p-2 hover:bg-gray-200 rounded"><i class="fas fa-chevron-left"></i></button>
-                                <span id="calendar-month" class="font-semibold"></span>
-                                <button type="button" id="next-month" class="p-2 hover:bg-gray-200 rounded"><i class="fas fa-chevron-right"></i></button>
-                            </div>
-                            <div class="grid grid-cols-7 gap-1 text-center text-xs mb-2">
-                                <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
-                            </div>
-                            <div id="calendar-days" class="grid grid-cols-7 gap-1"></div>
-                        </div>
-                        <input type="hidden" id="check_in" name="check_in">
-                        <input type="hidden" id="check_out" name="check_out">
-                    </div>
-
-                    <div class="mb-4">
-                        <label class="block text-gray-700 text-sm mb-2">Guests</label>
-                        <select name="guests" class="w-full px-4 py-2 border border-gray-300 rounded-lg" required>
-                            @for($i = 1; $i <= $property->max_guests; $i++)
-                            <option value="{{ $i }}">{{ $i }} Guest{{ $i > 1 ? 's' : '' }}</option>
-                            @endfor
-                        </select>
-                    </div>
-
-                    <div id="price-summary" class="hidden mb-4 p-3 bg-gray-50 rounded-lg">
-                        <div class="flex justify-between text-sm mb-1">
-                            <span>Price per night</span>
-                            <span>₦{{ number_format($property->price_per_night) }}</span>
-                        </div>
-                        <div class="flex justify-between text-sm mb-1">
-                            <span>Number of nights</span>
-                            <span id="nights-count">0</span>
-                        </div>
-                        <div class="flex justify-between text-sm mb-1">
-                            <span>VAT ({{ rtrim(rtrim(number_format((float) \App\Models\Setting::get('vat_rate', 7.5), 2, '.', ''), '0'), '.') }}%)</span>
-                            <span id="tax-amount">₦0</span>
-                        </div>
-                        <div class="flex justify-between text-sm mb-1">
-                            <span>Processing fee <span class="text-xs text-gray-400 font-normal">(non-refundable)</span></span>
-                            <span id="processing-fee">₦{{ number_format((float) config('booking.processing_fee')) }}</span>
-                        </div>
-                        <div class="flex justify-between text-sm mb-1">
-                            <span>Caution deposit <span class="text-xs text-emerald-600 font-semibold">(100% refundable)</span></span>
-                            <span id="caution-fee">₦{{ number_format((float) config('booking.caution_fee')) }}</span>
-                        </div>
-                        <div class="flex justify-between font-bold text-lg border-t pt-2 mt-2">
-                            <span>Total</span>
-                            <span id="total-price" class="text-primary font-black">₦0</span>
-                        </div>
-                    </div>
-
-                    <button type="button" id="check-availability-btn" class="w-full bg-accent text-white py-3.5 rounded-xl font-bold hover:bg-accent/90 shadow-md shadow-accent/20 transition transform active:scale-[0.99] flex items-center justify-center gap-2">
-                        <span>Book Now</span>
-                        <i class="fas fa-arrow-right text-xs"></i>
-                    </button>
-
-                    <a href="https://wa.me/2349116110242?text={{ urlencode('Hi BookTala Concierge, I have an enquiry about ' . $property->title . ':') }}" target="_blank" class="w-full mt-2.5 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-emerald-500 text-emerald-700 bg-emerald-50/50 hover:bg-emerald-100 font-semibold text-xs md:text-sm transition">
-                        <i class="fab fa-whatsapp text-emerald-600 text-base"></i>
-                        <span>Ask Host on WhatsApp</span>
-                    </a>
-
-                    <div class="mt-6 text-sm text-gray-600">
-                        <div class="flex justify-between py-2">
-                            <span>Check-in</span>
-                            <span class="font-medium">{{ $property->check_in_time }}</span>
-                        </div>
-                        <div class="flex justify-between py-2">
-                            <span>Check-out</span>
-                            <span class="font-medium">{{ $property->check_out_time }}</span>
-                        </div>
-                        <div class="flex justify-between py-2">
-                            <span>Min. nights</span>
-                            <span class="font-medium">{{ $property->min_nights }}</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
         </div>
 
         @if($similarProperties->count() > 0)
@@ -410,7 +321,7 @@
                 <div class="bg-white rounded-lg shadow-lg overflow-hidden">
                     <div class="h-48 bg-gray-300">
                         @if($similar->primaryImage)
-                        <img src="{{ $similar->primaryImage->image_path }}" class="w-full h-full object-cover">
+                            <img src="{{ $similar->primaryImage->image_path }}" alt="{{ $similar->title }}" loading="lazy" decoding="async" class="w-full h-full object-cover">
                         @endif
                     </div>
                     <div class="p-4">
@@ -426,51 +337,62 @@
     </div>
 
     <!-- Mobile Sticky Bottom Booking Bar -->
-    <div class="lg:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-gray-200 px-4 py-3 z-40 flex items-center justify-between shadow-2xl">
+    <div class="property-booking-bar fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-2 border-t border-gray-200 bg-white px-3 pt-3 shadow-lg sm:px-4 lg:hidden print:hidden">
         <div>
             <span class="text-[11px] text-gray-500 block leading-tight">Price per night</span>
             <span class="text-base font-black text-primary">₦{{ number_format($property->price_per_night) }}</span>
         </div>
         <div class="flex items-center gap-2">
-            <a href="https://wa.me/2349116110242?text={{ urlencode('Hi BookTala Concierge, enquiry for ' . $property->title) }}" target="_blank" class="w-10 h-10 rounded-xl border border-emerald-500 text-emerald-600 bg-emerald-50 flex items-center justify-center text-lg shrink-0" title="Chat on WhatsApp">
-                <i class="fab fa-whatsapp"></i>
+            <a href="https://wa.me/2349116110242?text={{ urlencode('Hi BookTala Concierge, enquiry for ' . $property->title) }}" target="_blank" rel="noopener noreferrer" class="flex size-11 shrink-0 items-center justify-center rounded-xl border border-emerald-500 bg-emerald-50 text-lg text-emerald-700" aria-label="Chat on WhatsApp">
+                <i class="fab fa-whatsapp" aria-hidden="true"></i>
             </a>
-            <button type="button" onclick="document.getElementById('availability-calendar').scrollIntoView({ behavior: 'smooth', block: 'center' })" class="px-5 py-2.5 bg-accent hover:bg-accent/90 text-white font-bold text-sm rounded-xl shadow-md shadow-accent/20 transition">
+            <a href="#property-booking" class="inline-flex min-h-11 items-center rounded-xl bg-primary px-3 text-sm font-bold text-white sm:px-5">
                 Check Dates
-            </button>
+            </a>
         </div>
     </div>
 
     <!-- Photo Lightbox Modal -->
-    <div id="gallery-lightbox" class="fixed inset-0 z-50 hidden bg-black/95 backdrop-blur-sm flex flex-col justify-between p-4 md:p-6 animate-in fade-in duration-150">
-        <div class="flex items-center justify-between text-white z-10">
-            <div class="flex items-center gap-3">
-                <span class="font-bold text-sm md:text-base">{{ $property->title }}</span>
-                <span id="gallery-counter" class="text-xs bg-white/20 px-2.5 py-1 rounded-full text-white/90"></span>
+    <dialog id="gallery-lightbox" aria-label="Property photos" class="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-gray-950 text-white">
+        <div class="flex h-full min-w-0 flex-col p-3 sm:p-6">
+        <div class="flex items-center justify-between gap-2">
+            <div class="flex min-w-0 flex-wrap items-center gap-2">
+                <span class="min-w-0 truncate text-sm font-bold md:text-base">{{ $property->title }}</span>
+                <span id="gallery-counter" aria-live="polite" class="shrink-0 rounded-full bg-white/20 px-2.5 py-1 text-xs"></span>
             </div>
-            <button type="button" onclick="closeGalleryModal()" class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-lg transition">
-                <i class="fas fa-times"></i>
+            <button type="button" autofocus aria-label="Close photos" onclick="closeGalleryModal()" class="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/10 hover:bg-white/20">
+                <i class="fas fa-times" aria-hidden="true"></i>
             </button>
         </div>
 
-        <div class="relative flex-1 flex items-center justify-center my-4 overflow-hidden">
-            <button type="button" onclick="prevGalleryImage()" class="absolute left-2 md:left-6 w-11 h-11 rounded-full bg-black/50 hover:bg-black/80 text-white flex items-center justify-center text-lg transition z-10">
+        <div id="gallery-photo-stage" class="relative my-3 flex min-h-0 flex-1 touch-pan-y items-center justify-center">
+            @if ($property->images->count() > 1)
+            <button type="button" aria-label="Previous photo" onclick="prevGalleryImage()" class="absolute left-2 z-10 flex size-11 items-center justify-center rounded-full bg-black/70">
                 <i class="fas fa-chevron-left"></i>
             </button>
+            @endif
             
-            <img id="lightbox-image" src="" alt="{{ $property->title }}" class="max-h-[75vh] max-w-[90vw] object-contain rounded-xl shadow-2xl transition duration-200">
+            <img id="lightbox-image" alt="{{ $property->title }}" class="max-h-full max-w-full rounded-xl object-contain">
             
-            <button type="button" onclick="nextGalleryImage()" class="absolute right-2 md:right-6 w-11 h-11 rounded-full bg-black/50 hover:bg-black/80 text-white flex items-center justify-center text-lg transition z-10">
+            @if ($property->images->count() > 1)
+            <button type="button" aria-label="Next photo" onclick="nextGalleryImage()" class="absolute right-2 z-10 flex size-11 items-center justify-center rounded-full bg-black/70">
                 <i class="fas fa-chevron-right"></i>
             </button>
+            @endif
         </div>
 
-        <div class="flex justify-center gap-2 overflow-x-auto py-2 max-w-2xl mx-auto custom-scrollbar">
+        @if ($property->images->count() > 1)
+        <div class="mx-auto flex max-w-full gap-2 overflow-x-auto pb-2">
             @foreach($property->images as $idx => $img)
-            <img src="{{ $img->image_path }}" onclick="showGalleryImage({{ $idx }})" class="lightbox-thumb w-14 h-10 object-cover rounded cursor-pointer border-2 border-transparent opacity-60 hover:opacity-100 transition" data-index="{{ $idx }}">
+            <button type="button" aria-label="Show photo {{ $loop->iteration }}" aria-pressed="false" onclick="showGalleryImage({{ $idx }})"
+                class="lightbox-thumb h-11 w-16 shrink-0 overflow-hidden rounded border-2 border-transparent opacity-60 hover:opacity-100">
+                <img src="{{ $img->image_path }}" alt="" loading="lazy" decoding="async" class="h-full w-full object-cover">
+            </button>
             @endforeach
         </div>
-    </div>
+        @endif
+        </div>
+    </dialog>
 </section>
 
 @push('scripts')
@@ -480,6 +402,13 @@ let currentMonth = new Date().getMonth();
 let currentYear = new Date().getFullYear();
 let checkInDate = null;
 let checkOutDate = null;
+const calendarStatus = document.getElementById('calendar-status');
+const dateFormatter = new Intl.DateTimeFormat('en-NG', { day: 'numeric', month: 'short', year: 'numeric' });
+
+function displayDate(value) {
+    const [year, month, day] = value.split('-').map(Number);
+    return dateFormatter.format(new Date(year, month - 1, day));
+}
 
 function renderCalendar() {
     const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -497,7 +426,7 @@ function renderCalendar() {
     
     for (let day = 1; day <= daysInMonth; day++) {
         const date = new Date(currentYear, currentMonth, day);
-        const dateStr = date.toISOString().split('T')[0];
+        const dateStr = [currentYear, String(currentMonth + 1).padStart(2, '0'), String(day).padStart(2, '0')].join('-');
         const isPast = date < today;
         const isUnavailable = unavailableDates.includes(dateStr);
         const isDisabled = isPast || isUnavailable;
@@ -519,26 +448,26 @@ function renderCalendar() {
             classes += ' check-out-date';
         }
         
-        html += `<div class="${classes}" data-date="${dateStr}" ${isDisabled ? '' : 'onclick="selectDate(this)"'}>${day}</div>`;
+        const selected = dateStr === checkInDate || dateStr === checkOutDate;
+        html += `<button type="button" class="${classes}" data-date="${dateStr}" aria-label="${displayDate(dateStr)}${isDisabled ? ', unavailable' : ''}" aria-pressed="${selected}" ${isDisabled ? 'disabled' : ''}>${day}</button>`;
     }
     
     document.getElementById('calendar-days').innerHTML = html;
 }
 
-function selectDate(el) {
-    const dateStr = el.dataset.date;
-    
+function selectDate(dateStr) {
     if (!checkInDate || (checkInDate && checkOutDate)) {
         checkInDate = dateStr;
         checkOutDate = null;
         document.getElementById('check_in').value = dateStr;
         document.getElementById('check_out').value = '';
     } else if (dateStr > checkInDate) {
-        const isRangeClear = unavailableDates.some(d => d > checkInDate && d < dateStr);
-        if (!isRangeClear) {
-            checkOutDate = dateStr;
-            document.getElementById('check_out').value = dateStr;
+        if (unavailableDates.some(d => d > checkInDate && d < dateStr)) {
+            calendarStatus.textContent = 'Some nights are unavailable. Choose an earlier check-out date or a different check-in date.';
+            return;
         }
+        checkOutDate = dateStr;
+        document.getElementById('check_out').value = dateStr;
     } else {
         checkInDate = dateStr;
         checkOutDate = null;
@@ -546,9 +475,18 @@ function selectDate(el) {
         document.getElementById('check_out').value = '';
     }
     
+    calendarStatus.textContent = checkOutDate
+        ? `Check-in ${displayDate(checkInDate)}. Check-out ${displayDate(checkOutDate)}.`
+        : `Check-in ${displayDate(checkInDate)}. Choose your check-out date.`;
     updatePriceSummary();
     renderCalendar();
+    document.querySelector(`#calendar-days [data-date="${dateStr}"]`).focus({ preventScroll: true });
 }
+
+document.getElementById('calendar-days').addEventListener('click', event => {
+    const day = event.target.closest('button[data-date]');
+    if (day && !day.disabled) selectDate(day.dataset.date);
+});
 
 function updatePriceSummary() {
     const pricePerNight = {{ $property->price_per_night }};
@@ -582,6 +520,7 @@ function updatePriceSummary() {
             fetch('{{ route("availability.check") }}?' + params.toString())
                 .then(response => response.json())
                 .then(data => {
+                    if (params.get('check_in') !== checkInDate || params.get('check_out') !== checkOutDate) return;
                     if (data.available && data.total_price !== null) {
                         taxEl.textContent = '₦' + Number(data.tax_amount || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
                         totalEl.textContent = '₦' + Number(data.total_price).toLocaleString(undefined, { maximumFractionDigits: 2 });
@@ -612,10 +551,12 @@ document.getElementById('next-month').addEventListener('click', function() {
 document.getElementById('check-availability-btn').addEventListener('click', function() {
     const checkIn = document.getElementById('check_in').value;
     const checkOut = document.getElementById('check_out').value;
-    const guests = document.querySelector('select[name="guests"]').value;
+    const guests = document.getElementById('property-guests').value;
     
     if (!checkIn || !checkOut) {
-        alert('Please select check-in and check-out dates');
+        calendarStatus.textContent = 'Select both check-in and check-out dates to continue.';
+        document.getElementById('availability-calendar').scrollIntoView({ block: 'center' });
+        document.querySelector('#calendar-days button:not(:disabled)')?.focus({ preventScroll: true });
         return;
     }
     
@@ -627,25 +568,26 @@ renderCalendar();
 // Gallery Lightbox
 const propertyImages = @json($property->images->pluck('image_path')->values());
 let currentGalleryIndex = 0;
+let mainImageIndex = 0;
+const galleryDialog = document.getElementById('gallery-lightbox');
 
-function setMainImage(src, index) {
-    document.getElementById('mainImage').src = src;
+function setMainImage(index) {
+    mainImageIndex = index;
+    document.getElementById('mainImage').src = propertyImages[index];
     document.querySelectorAll('.thumbnail').forEach((thumb, i) => {
-        if (i === index) thumb.classList.add('active');
-        else thumb.classList.remove('active');
+        thumb.classList.toggle('active', i === index);
+        thumb.setAttribute('aria-pressed', String(i === index));
     });
 }
 
-function openGalleryModal(index = 0) {
-    if (!propertyImages || propertyImages.length === 0) return;
-    document.getElementById('gallery-lightbox').classList.remove('hidden');
-    document.body.classList.add('overflow-hidden');
-    showGalleryImage(index);
+function openGalleryModal() {
+    if (!propertyImages.length) return;
+    galleryDialog.showModal();
+    showGalleryImage(mainImageIndex);
 }
 
 function closeGalleryModal() {
-    document.getElementById('gallery-lightbox').classList.add('hidden');
-    document.body.classList.remove('overflow-hidden');
+    galleryDialog.close();
 }
 
 function showGalleryImage(index) {
@@ -658,10 +600,11 @@ function showGalleryImage(index) {
     document.getElementById('gallery-counter').textContent = `${currentGalleryIndex + 1} of ${propertyImages.length}`;
 
     document.querySelectorAll('.lightbox-thumb').forEach((thumb, i) => {
+        thumb.setAttribute('aria-pressed', String(i === currentGalleryIndex));
         if (i === currentGalleryIndex) {
             thumb.classList.add('border-white', 'opacity-100');
             thumb.classList.remove('opacity-60', 'border-transparent');
-            thumb.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            thumb.scrollIntoView({ inline: 'center', block: 'nearest' });
         } else {
             thumb.classList.remove('border-white', 'opacity-100');
             thumb.classList.add('opacity-60', 'border-transparent');
@@ -677,13 +620,25 @@ function nextGalleryImage() {
     showGalleryImage(currentGalleryIndex + 1);
 }
 
-document.addEventListener('keydown', function(e) {
-    const lightbox = document.getElementById('gallery-lightbox');
-    if (!lightbox || lightbox.classList.contains('hidden')) return;
-    if (e.key === 'Escape') closeGalleryModal();
+galleryDialog.addEventListener('keydown', function(e) {
     if (e.key === 'ArrowLeft') prevGalleryImage();
     if (e.key === 'ArrowRight') nextGalleryImage();
 });
+
+const photoStage = document.getElementById('gallery-photo-stage');
+let photoTouchStart;
+photoStage.addEventListener('touchstart', event => {
+    photoTouchStart = event.touches.length === 1 ? event.touches[0] : null;
+}, { passive: true });
+photoStage.addEventListener('touchend', event => {
+    if (!photoTouchStart) return;
+    const end = event.changedTouches[0];
+    const horizontal = end.clientX - photoTouchStart.clientX;
+    const vertical = end.clientY - photoTouchStart.clientY;
+    photoTouchStart = null;
+    if (Math.abs(horizontal) < 45 || Math.abs(horizontal) <= Math.abs(vertical)) return;
+    showGalleryImage(currentGalleryIndex + (horizontal < 0 ? 1 : -1));
+}, { passive: true });
 </script>
 @endpush
 @endsection

@@ -12,6 +12,7 @@ use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\NewsletterController;
 use App\Http\Controllers\Public\PageController;
 use App\Http\Controllers\Public\PropertyController;
+use App\Http\Controllers\Public\PropertyShareImageController;
 use App\Http\Controllers\Public\StorageController;
 use Illuminate\Support\Facades\Route;
 
@@ -53,6 +54,8 @@ Route::middleware('auth')->group(function () {
 
 Route::get('/apartments', [PropertyController::class, 'index'])->name('properties.index');
 Route::get('/apartments/{slug}', [PropertyController::class, 'show'])->name('properties.show');
+Route::get('/apartments/{slug}/share-image/{image}.jpg', PropertyShareImageController::class)
+    ->whereNumber('image')->name('properties.share-image');
 Route::post('/booking/process', [BookingController::class, 'process'])->name('booking.process')->middleware('throttle:booking');
 Route::get('/booking/callback', [BookingController::class, 'callback'])->name('booking.callback')->middleware('throttle:payment');
 Route::post('/booking/webhook', [BookingController::class, 'webhook'])->name('booking.webhook')->middleware('throttle:payment');

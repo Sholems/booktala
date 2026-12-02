@@ -7,8 +7,11 @@ use App\Models\Page;
 use App\Models\Property;
 use App\Models\PropertyImage;
 use App\Models\Review;
+use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class SeoGeoAeoTest extends TestCase
@@ -178,6 +181,7 @@ class SeoGeoAeoTest extends TestCase
         $this->assertArrayNotHasKey('amenityFeature', $schema['@graph'][0]);
         $this->assertSame('BreadcrumbList', $schema['@graph'][1]['@type']);
         $response->assertSee('<meta property="og:image" content="'.asset('images/booktala-logo.png').'">', false);
+        $response->assertSee('Social previews require the published property link.');
         $this->assertStringContainsString('Signature 3-Bedroom Ikoyi Suite', $content);
 
         config(['app.url' => 'https://booktala.test']);
@@ -210,6 +214,33 @@ class SeoGeoAeoTest extends TestCase
         $this->get(route('properties.show', $property->slug))->assertOk()
             ->assertSee('<meta name="robots" content="noindex, follow">', false)
             ->assertDontSee('data-property-share', false);
+    }
+
+    public function test_uploaded_primary_photo_has_a_public_compact_social_preview(): void
+    {
+        Storage::fake('public');
+        $property = Unit::factory()->create();
+        $key = UploadedFile::fake()->image('cover.png', 1448, 1086)->store('property-images', 'public');
+        $photo = $property->images()->create(['image_path' => $key, 'is_primary' => true]);
+        $preview = route('properties.share-image', [$property->slug, $photo->id]);
+
+        $this->get(route('properties.show', $property->slug))->assertOk()
+            ->assertSee('<meta property="og:image" content="'.$preview.'">', false)
+            ->assertSee('<meta property="og:image:type" content="image/jpeg">', false)
+            ->assertSee('<meta property="og:image:width" content="1200">', false)
+            ->assertSee('<meta property="og:image:height" content="630">', false);
+
+        $response = $this->get($preview)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $bytes = $response->getContent();
+        $this->assertLessThan(600_000, strlen($bytes));
+        $this->assertSame([1200, 630, IMAGETYPE_JPEG], array_slice(getimagesizefromstring($bytes), 0, 3));
+        $this->head($preview)->assertOk()->assertHeader('Content-Length', (string) strlen($bytes));
+
+        Storage::disk('public')->delete($key);
+        $this->get($preview)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+
+        $property->update(['status' => 'inactive']);
+        $this->get($preview)->assertNotFound();
     }
 
     public function test_faq_page_contains_faqpage_schema_and_concise_aeo_answers(): void

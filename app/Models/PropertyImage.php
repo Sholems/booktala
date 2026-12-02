@@ -20,6 +20,16 @@ class PropertyImage extends Model
         return $this->belongsTo(Property::class);
     }
 
+    public function publicStoragePath(): ?string
+    {
+        $path = trim((string) $this->getRawOriginal('image_path'));
+        $path = preg_replace('#\A/?(?:storage/|media/)?(?:public/)?#', '', $path);
+
+        return preg_match('#\Aproperty-images/[a-zA-Z0-9_./-]+\z#', $path) && ! str_contains($path, '..')
+            ? $path
+            : null;
+    }
+
     public function getImagePathAttribute(?string $value): ?string
     {
         if (! $value) {

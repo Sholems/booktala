@@ -27,6 +27,7 @@ $socialLinks = array_filter([
     <meta property="og:title" content="@yield('og_title', $siteName)">
     <meta property="og:description" content="@yield('og_description', 'Stays, Travels & Better Living')">
     <meta property="og:image" content="@yield('og_image', asset('images/booktala-logo.png'))">
+    @yield('og_image_details')
     <meta property="og:url" content="@yield('canonical_url', url()->current())">
     <meta property="og:type" content="@yield('og_type', 'website')">
     <meta property="og:site_name" content="{{ $siteName }}">
@@ -235,7 +236,7 @@ $socialLinks = array_filter([
     <!-- Floating WhatsApp Concierge Desk -->
     <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', \App\Models\Setting::get('phone', config('brand.phone'))) }}?text=Hello%20BookTala%20Concierge,%20I%20have%20an%20inquiry%20about%20a%20stay."
        target="_blank" rel="noopener noreferrer"
-       class="fixed bottom-6 right-6 z-40 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full p-3.5 shadow-xl hover:shadow-2xl flex items-center gap-2 group transition-all duration-300 hover:scale-105 print:hidden"
+       class="fixed bottom-6 right-6 z-40 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full p-3.5 shadow-xl hover:shadow-2xl @yield('floating_whatsapp_display', 'flex') items-center gap-2 group transition-all duration-300 hover:scale-105 print:hidden"
        aria-label="Chat on WhatsApp">
         <i class="fab fa-whatsapp text-2xl"></i>
         <span class="max-w-0 overflow-hidden whitespace-nowrap group-hover:max-w-xs transition-all duration-300 ease-in-out font-bold text-xs pr-1">
