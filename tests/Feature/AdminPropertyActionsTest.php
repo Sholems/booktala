@@ -21,7 +21,7 @@ class AdminPropertyActionsTest extends TestCase
 
         $this->seed(RolePermissionSeeder::class);
         $admin = User::factory()->create(['status' => 'active']);
-        $admin->assignRole('super_admin');
+        $admin->assignRole('admin');
         $this->actingAs($admin);
     }
 
@@ -72,26 +72,19 @@ class AdminPropertyActionsTest extends TestCase
         $disk->assertMissing($path);
     }
 
-    public function test_admin_can_change_status_in_bulk_and_needs_delete_permission_to_remove_properties(): void
+    public function test_staff_cannot_delete_properties(): void
     {
-        $admin = User::factory()->create(['status' => 'active']);
-        $admin->assignRole('admin');
-        $this->actingAs($admin);
+        $staff = User::factory()->create(['status' => 'active']);
+        $staff->assignRole('staff');
+        $this->actingAs($staff);
         $unit = Unit::factory()->create();
-        $index = route('admin.properties.index');
-        $bulkAction = route('admin.properties.bulk-action');
 
-        $this->from($index)->post($bulkAction, [
-            'property_ids' => [$unit->id],
-            'action' => 'inactive',
-        ])->assertRedirect($index)->assertSessionHas('success');
-
-        $this->post($bulkAction, [
+        $this->post(route('admin.properties.bulk-action'), [
             'property_ids' => [$unit->id],
             'action' => 'delete',
         ])->assertForbidden();
         $this->delete(route('admin.properties.destroy', $unit))->assertForbidden();
-        $this->assertSame('inactive', $unit->fresh()->status);
+        $this->assertModelExists($unit);
     }
 
     public function test_single_and_bulk_delete_preserve_linked_properties_and_photos(): void

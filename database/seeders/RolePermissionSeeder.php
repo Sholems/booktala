@@ -45,7 +45,7 @@ class RolePermissionSeeder extends Seeder
     public const ROLE_PERMISSIONS = [
         'admin' => [
             'portfolio.view_all',
-            'property.view', 'property.create', 'property.edit',
+            'property.view', 'property.create', 'property.edit', 'property.delete',
             'reservation.view', 'reservation.manage', 'reservation.create',
             'reservation.refund', 'reservation.checkin-unpaid',
             'customer.view', 'customer.manage',
