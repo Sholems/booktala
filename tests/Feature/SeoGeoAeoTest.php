@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Blog;
+use App\Models\HomepageSection;
 use App\Models\Page;
 use App\Models\Property;
 use App\Models\PropertyImage;
@@ -147,6 +148,36 @@ class SeoGeoAeoTest extends TestCase
         $this->assertStringContainsString('G-Briel Property Ltd', $content);
         $this->assertStringContainsString('<meta name="geo.region" content="NG-LA">', $content);
         $this->assertStringContainsString('<meta name="ICBM" content="6.4474, 3.4723">', $content);
+    }
+
+    public function test_homepage_destinations_and_shortcuts_follow_active_listings(): void
+    {
+        HomepageSection::create(['section_key' => 'featured_properties', 'title' => 'Our Apartments', 'is_visible' => true]);
+        Unit::factory()->create(['title' => 'Badagry Studio', 'city' => 'Badagry']);
+        Unit::factory()->create(['title' => 'Badagry Two Bedroom', 'city' => ' badagry ']);
+        Unit::factory()->create(['title' => 'Abuja Stay', 'city' => 'Abuja', 'state' => 'FCT']);
+        Unit::factory()->create(['title' => 'Lekki Stay', 'city' => 'Lekki', 'address' => '10 Badagry Road']);
+        Unit::factory()->create(['city' => 'Epe', 'status' => 'inactive']);
+        $destination = route('properties.index', ['city' => 'Badagry', 'match_city' => 1]);
+
+        $this->get(route('home'))->assertOk()
+            ->assertSee('name="match_city" value="1"', false)
+            ->assertSee('value="Abuja"', false)
+            ->assertSee('value="Badagry"', false)
+            ->assertDontSee('value="Epe"', false)
+            ->assertDontSee('value="Ikoyi"', false)
+            ->assertSee('All destinations (4)')
+            ->assertSee('Badagry (2)')
+            ->assertSee('href="'.e($destination).'"', false);
+
+        $this->get($destination)->assertOk()
+            ->assertSee('Badagry Studio')
+            ->assertSee('Badagry Two Bedroom')
+            ->assertDontSee('Lekki Stay')
+            ->assertDontSee('Abuja Stay');
+
+        $this->get(route('properties.index', ['city' => 'badagry']))->assertOk()
+            ->assertSee('Lekki Stay');
     }
 
     public function test_apartment_page_contains_accommodation_schema_breadcrumbs_and_og_tags(): void

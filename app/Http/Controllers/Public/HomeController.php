@@ -13,6 +13,15 @@ class HomeController extends Controller
 {
     public function index()
     {
+        $activeDestinations = Property::active()
+            ->selectRaw('MIN(TRIM(city)) as city, COUNT(*) as listing_count')
+            ->groupByRaw('LOWER(TRIM(city))')
+            ->orderByRaw('LOWER(TRIM(city))')
+            ->toBase()
+            ->get();
+        $activePropertyCount = $activeDestinations->sum('listing_count');
+        $destinations = $activeDestinations->filter(fn ($destination) => filled($destination->city));
+
         $featuredProperties = Property::active()
             ->featured()
             ->with(['images', 'primaryImage', 'amenities'])
@@ -40,6 +49,6 @@ class HomeController extends Controller
 
         $sections = HomepageSection::orderBy('order')->get();
 
-        return view('public.home', compact('featuredProperties', 'recentReviews', 'amenities', 'recentBlogs', 'sections'));
+        return view('public.home', compact('featuredProperties', 'recentReviews', 'amenities', 'recentBlogs', 'sections', 'destinations', 'activePropertyCount'));
     }
 }

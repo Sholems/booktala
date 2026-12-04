@@ -2,18 +2,18 @@
 <section class="relative z-30 -mt-10 md:-mt-14 mb-4">
     <div class="container mx-auto px-4 md:px-6 max-w-5xl">
         <form action="{{ route('properties.index') }}" method="GET" class="bg-white rounded-2xl shadow-xl shadow-slate-900/15 border border-gray-100 p-3 md:p-4">
+            <input type="hidden" name="match_city" value="1">
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-3 items-center">
                 <!-- Location -->
                 <div class="sm:col-span-2 md:col-span-4 px-3.5 py-2.5 bg-gray-50 hover:bg-gray-100/80 rounded-xl transition border border-transparent focus-within:border-primary/30">
-                    <label class="block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-0.5">
+                    <label for="destination" class="block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-0.5">
                         <i class="fas fa-map-marker-alt text-accent mr-1"></i> Destination
                     </label>
-                    <select name="city" class="w-full bg-transparent text-xs md:text-sm font-semibold text-gray-900 focus:outline-none border-none p-0 cursor-pointer">
-                        <option value="">All Lagos Neighborhoods</option>
-                        <option value="Lekki" {{ request('city') === 'Lekki' ? 'selected' : '' }}>Lekki Phase 1 & Environs</option>
-                        <option value="Victoria Island" {{ request('city') === 'Victoria Island' ? 'selected' : '' }}>Victoria Island (VI)</option>
-                        <option value="Ikoyi" {{ request('city') === 'Ikoyi' ? 'selected' : '' }}>Ikoyi</option>
-                        <option value="Ikeja" {{ request('city') === 'Ikeja' ? 'selected' : '' }}>Ikeja GRA & Mainland</option>
+                    <select id="destination" name="city" class="w-full bg-transparent text-xs md:text-sm font-semibold text-gray-900 focus:outline-none border-none p-0 cursor-pointer">
+                        <option value="">All destinations</option>
+                        @foreach ($destinations as $destination)
+                            <option value="{{ $destination->city }}" @selected(request('city') === $destination->city)>{{ $destination->city }}</option>
+                        @endforeach
                     </select>
                 </div>
 

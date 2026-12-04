@@ -33,12 +33,18 @@ class PropertyController extends Controller
             });
         }
 
-        if ($request->has('city') && $request->city) {
-            $location = '%'.$request->city.'%';
+        $filterCity = $request->query('city');
+        $filterCity = is_string($filterCity) ? trim($filterCity) : '';
+        $matchCity = $request->boolean('match_city');
+
+        if ($filterCity !== '' && $matchCity) {
+            $query->whereRaw('LOWER(TRIM(city)) = LOWER(?)', [$filterCity]);
+        } elseif ($filterCity !== '') {
+            $location = '%'.$filterCity.'%';
             $query->where(function ($q) use ($location) {
-                $q->where('city', 'like', $location)
-                    ->orWhere('state', 'like', $location)
-                    ->orWhere('address', 'like', $location);
+                $q->whereLike('city', $location)
+                    ->orWhereLike('state', $location)
+                    ->orWhereLike('address', $location);
             });
         }
 
@@ -90,7 +96,7 @@ class PropertyController extends Controller
         $properties = $query->paginate(12);
         $amenities = Amenity::all();
 
-        return view('public.properties.index', compact('properties', 'amenities'));
+        return view('public.properties.index', compact('properties', 'amenities', 'filterCity', 'matchCity'));
     }
 
     public function show($slug)

@@ -2,41 +2,33 @@
     <div class="container mx-auto px-4 md:px-6 max-w-7xl">
         @if(isset($sectionsArray['featured_properties']) && $sectionsArray['featured_properties']->is_visible)
         
-        <!-- Lagos Neighborhood Quick Discovery Chips -->
-        <div class="mb-10 p-4 md:p-5 bg-white rounded-2xl border border-gray-100 shadow-xs">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
-                <span class="text-xs font-bold uppercase tracking-wider text-gray-500 flex items-center gap-2">
-                    <i class="fas fa-compass text-primary"></i> Explore Stays by Neighborhood
-                </span>
-                <span class="text-xs text-gray-400">Filter fully serviced short-lets</span>
+        @if ($destinations->isNotEmpty())
+            <div class="mb-10 rounded-2xl border border-gray-100 bg-white p-4 shadow-xs md:p-5">
+                <p class="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-gray-600">
+                    <i class="fas fa-compass text-primary" aria-hidden="true"></i> Explore stays by destination
+                </p>
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="{{ route('properties.index') }}" class="inline-flex min-h-9 items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white">
+                        <i class="fas fa-city" aria-hidden="true"></i> All destinations ({{ $activePropertyCount }})
+                    </a>
+                    @foreach ($destinations as $destination)
+                        <a href="{{ route('properties.index', ['city' => $destination->city, 'match_city' => 1]) }}"
+                            class="inline-flex min-h-9 items-center gap-2 rounded-xl border border-gray-200 bg-gray-50 px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-100">
+                            <i class="fas fa-map-marker-alt text-primary" aria-hidden="true"></i> {{ $destination->city }} ({{ $destination->listing_count }})
+                        </a>
+                    @endforeach
+                </div>
             </div>
-            <div class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-                <a href="{{ route('properties.index') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition shadow-xs shrink-0 {{ !request('city') ? 'bg-primary text-white' : 'bg-gray-50 text-gray-700 hover:bg-gray-100 border border-gray-200' }}">
-                    <i class="fas fa-city text-xs"></i> All Lagos ({{ \App\Models\Property::active()->count() }})
-                </a>
-                <a href="{{ route('properties.index', ['city' => 'Lekki']) }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition shadow-xs shrink-0 {{ request('city') === 'Lekki' ? 'bg-primary text-white' : 'bg-gray-50 text-gray-700 hover:bg-gray-100 border border-gray-200' }}">
-                    <i class="fas fa-umbrella-beach text-accent text-xs"></i> Lekki Phase 1
-                </a>
-                <a href="{{ route('properties.index', ['city' => 'Victoria Island']) }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition shadow-xs shrink-0 {{ request('city') === 'Victoria Island' ? 'bg-primary text-white' : 'bg-gray-50 text-gray-700 hover:bg-gray-100 border border-gray-200' }}">
-                    <i class="fas fa-briefcase text-primary text-xs"></i> Victoria Island (VI)
-                </a>
-                <a href="{{ route('properties.index', ['city' => 'Ikoyi']) }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition shadow-xs shrink-0 {{ request('city') === 'Ikoyi' ? 'bg-primary text-white' : 'bg-gray-50 text-gray-700 hover:bg-gray-100 border border-gray-200' }}">
-                    <i class="fas fa-gem text-amber-500 text-xs"></i> Ikoyi Prime
-                </a>
-                <a href="{{ route('properties.index', ['city' => 'Ikeja']) }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition shadow-xs shrink-0 {{ request('city') === 'Ikeja' ? 'bg-primary text-white' : 'bg-gray-50 text-gray-700 hover:bg-gray-100 border border-gray-200' }}">
-                    <i class="fas fa-plane-departure text-emerald-600 text-xs"></i> Ikeja GRA / Airport
-                </a>
-            </div>
-        </div>
+        @endif
 
         <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8 md:mb-12">
             <div>
                 <span class="text-xs font-bold uppercase tracking-wider text-accent mb-1 block">Curated Short-Let Collection</span>
                 <h2 class="text-2xl md:text-4xl font-extrabold text-primary tracking-tight">{{ $sectionsArray['featured_properties']->title ?? 'Featured Apartments' }}</h2>
-                <p class="text-gray-600 text-sm md:text-base mt-1">{{ $sectionsArray['featured_properties']->subtitle ?? 'Handpicked luxury residences with hotel comforts in prime Lagos locations' }}</p>
+                <p class="text-gray-600 text-sm md:text-base mt-1">{{ $sectionsArray['featured_properties']->subtitle ?? 'Handpicked short-let apartments for short and long stays' }}</p>
             </div>
             <a href="{{ route('properties.index') }}" class="hidden md:inline-flex items-center gap-2 text-sm font-bold text-primary hover:text-accent transition">
-                <span>View All Properties ({{ \App\Models\Property::active()->count() }})</span>
+                <span>View All Properties ({{ $activePropertyCount }})</span>
                 <i class="fas fa-arrow-right text-xs"></i>
             </a>
         </div>
@@ -74,7 +66,7 @@
                 <div class="p-5 flex-1 flex flex-col">
                     <div class="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-1.5">
                         <i class="fas fa-map-marker-alt text-accent"></i>
-                        <span>{{ $property->address ? Str::limit($property->address, 30) : ($property->city . ', Lagos') }}</span>
+                        <span>{{ $property->address ? Str::limit($property->address, 30) : implode(', ', array_unique(array_filter([$property->city, $property->state]))) }}</span>
                     </div>
 
                     <h3 class="text-base font-bold text-gray-900 group-hover:text-primary transition line-clamp-1 mb-2">

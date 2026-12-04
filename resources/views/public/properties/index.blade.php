@@ -1,15 +1,15 @@
 @extends('layouts.app')
 
 @php
-    $filterCity = request('city');
     $filterType = request('property_type');
+    $filterLocation = $matchCity ? $filterCity : ucfirst($filterCity) . ', Lagos';
     
     if ($filterCity && $filterType) {
         $pageTitle = 'Luxury ' . ucfirst($filterType) . 's in ' . ucfirst($filterCity) . ' - BookTala';
-        $pageDesc = 'Explore premium, fully serviced ' . strtolower($filterType) . 's in ' . ucfirst($filterCity) . ', Lagos with 24/7 power, fiber WiFi, and dedicated concierge.';
+        $pageDesc = 'Explore premium, fully serviced ' . strtolower($filterType) . 's in ' . $filterLocation . ' with 24/7 power, fiber WiFi, and dedicated concierge.';
     } elseif ($filterCity) {
         $pageTitle = 'Serviced Apartments & Shortlets in ' . ucfirst($filterCity) . ' - BookTala';
-        $pageDesc = 'Discover luxury serviced shortlets in ' . ucfirst($filterCity) . ', Lagos. Guaranteed 24/7 power, hotel-grade housekeeping, and prime residential locations.';
+        $pageDesc = 'Discover luxury serviced shortlets in ' . $filterLocation . '. Guaranteed 24/7 power, hotel-grade housekeeping, and prime residential locations.';
     } elseif ($filterType) {
         $pageTitle = 'Luxury ' . ucfirst($filterType) . 's in Lagos - BookTala Shortlets';
         $pageDesc = 'Book exclusive ' . strtolower($filterType) . ' accommodations across prime Lagos locations: Lekki Phase 1, Victoria Island, and Ikoyi.';
@@ -88,9 +88,12 @@
                     </div>
 
                     <form action="{{ route('properties.index') }}" method="GET">
+                        @if ($matchCity && $filterCity !== '')
+                            <input type="hidden" name="match_city" value="1">
+                        @endif
                         <div class="mb-3 md:mb-4">
-                            <label class="block text-gray-700 text-sm mb-1 md:mb-2">Location / City</label>
-                            <input type="text" name="city" value="{{ request('city') }}" class="w-full px-3 md:px-4 py-2 border border-gray-300 rounded-lg" placeholder="City or area">
+                            <label for="filter-city" class="block text-gray-700 text-sm mb-1 md:mb-2">Location / City</label>
+                            <input id="filter-city" type="text" name="city" value="{{ $filterCity }}" class="w-full px-3 md:px-4 py-2 border border-gray-300 rounded-lg" placeholder="City or area" oninput="this.form.elements.match_city?.remove()">
                         </div>
 
                         <div class="mb-3 md:mb-4">
