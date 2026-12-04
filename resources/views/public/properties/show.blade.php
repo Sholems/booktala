@@ -146,8 +146,12 @@
 
             <div class="min-w-0 lg:col-span-2 lg:col-start-1 lg:row-start-2">
                 <div class="mb-6 md:mb-8">
-                    <h2 class="mb-3 text-xl font-bold md:text-2xl">About This Property</h2>
-                    <p class="break-words leading-relaxed text-gray-700">{{ $property->description }}</p>
+                    <h2 class="mb-3 text-xl font-bold md:text-2xl">About This Apartment</h2>
+                    <div class="max-w-prose space-y-4 break-words leading-relaxed text-gray-700">
+                        @foreach ($descriptionParagraphs as $paragraph)
+                            <p class="whitespace-pre-line">{{ $paragraph }}</p>
+                        @endforeach
+                    </div>
                 </div>
 
                 <div class="mb-8">

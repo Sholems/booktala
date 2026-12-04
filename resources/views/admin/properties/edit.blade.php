@@ -111,8 +111,9 @@
     </div>
     
     <div class="mt-6">
-        <label class="block text-sm font-medium mb-2">Description</label>
-        <textarea name="description" class="w-full border rounded px-3 py-2" rows="4" required>{{ $property->description }}</textarea>
+        <label for="description" class="block text-sm font-medium mb-2">Description</label>
+        <textarea id="description" name="description" aria-describedby="description-help" class="w-full border rounded px-3 py-2" rows="6" required>{{ old('description', $property->description) }}</textarea>
+        <p id="description-help" class="mt-1 text-sm text-gray-600">Leave a blank line between paragraphs.</p>
     </div>
     
     <div class="mt-6">

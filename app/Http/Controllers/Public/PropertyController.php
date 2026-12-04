@@ -108,6 +108,7 @@ class PropertyController extends Controller
             ->firstOrFail();
 
         $unavailableDates = $this->getUnavailableDates($property->id);
+        $descriptionParagraphs = $this->descriptionParagraphs((string) $property->description);
 
         $similarProperties = Unit::active()
             ->where('id', '!=', $property->id)
@@ -116,7 +117,38 @@ class PropertyController extends Controller
             ->take(3)
             ->get();
 
-        return view('public.properties.show', compact('property', 'similarProperties', 'unavailableDates'));
+        return view('public.properties.show', compact('property', 'similarProperties', 'unavailableDates', 'descriptionParagraphs'));
+    }
+
+    /** @return list<string> */
+    private function descriptionParagraphs(string $description): array
+    {
+        $description = trim($description);
+        $paragraphs = preg_split('/(?:\R[\t ]*){2,}/u', $description, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        if (count($paragraphs) !== 1 || mb_strlen($description) <= 360 || preg_match('/\R/u', $description)) {
+            return $paragraphs;
+        }
+
+        // Improve older, unformatted descriptions while keeping each sentence intact.
+        $sentences = preg_split('/(?<=[.!?])\h+(?=[\p{Lu}\p{N}])/u', $description) ?: [$description];
+        $paragraphs = [];
+        $paragraph = '';
+
+        foreach ($sentences as $sentence) {
+            if (mb_strlen($paragraph) >= 240) {
+                $paragraphs[] = $paragraph;
+                $paragraph = '';
+            }
+
+            $paragraph = $paragraph === '' ? $sentence : $paragraph.' '.$sentence;
+        }
+
+        if ($paragraph !== '') {
+            $paragraphs[] = $paragraph;
+        }
+
+        return $paragraphs;
     }
 
     private function getUnavailableDates(int $propertyId): array

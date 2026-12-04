@@ -247,6 +247,30 @@ class SeoGeoAeoTest extends TestCase
             ->assertDontSee('data-property-share', false);
     }
 
+    public function test_apartment_description_preserves_written_paragraphs_and_line_breaks(): void
+    {
+        $property = Unit::factory()->create([
+            'description' => "A private apartment in Badagry.\r\n\r\nFeatures include:\r\n- A full kitchen\r\n- A <private> balcony",
+        ]);
+
+        $this->get(route('properties.show', $property->slug))->assertOk()
+            ->assertSee('About This Apartment')
+            ->assertDontSee('About This Property')
+            ->assertSee('<p class="whitespace-pre-line">A private apartment in Badagry.</p>', false)
+            ->assertSee("<p class=\"whitespace-pre-line\">Features include:\r\n- A full kitchen\r\n- A &lt;private&gt; balcony</p>", false);
+    }
+
+    public function test_long_apartment_descriptions_are_split_at_sentence_boundaries(): void
+    {
+        $intro = trim(str_repeat('The apartment has room to relax and a well-equipped kitchen for longer stays. ', 4));
+        $ending = 'A private balcony overlooks the courtyard and gives guests a quiet place to sit.';
+        $property = Unit::factory()->create(['description' => $intro.' '.$ending]);
+
+        $this->get(route('properties.show', $property->slug))->assertOk()
+            ->assertSee('<p class="whitespace-pre-line">'.$intro.'</p>', false)
+            ->assertSee('<p class="whitespace-pre-line">'.$ending.'</p>', false);
+    }
+
     public function test_uploaded_primary_photo_has_a_public_compact_social_preview(): void
     {
         Storage::fake('public');
