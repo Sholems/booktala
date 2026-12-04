@@ -150,6 +150,42 @@ class SeoGeoAeoTest extends TestCase
         $this->assertStringContainsString('<meta name="ICBM" content="6.4474, 3.4723">', $content);
     }
 
+    public function test_homepage_rate_cards_follow_active_listings_and_their_booking_links(): void
+    {
+        HomepageSection::create([
+            'section_key' => 'pricing',
+            'title' => 'Our Rates',
+            'is_visible' => true,
+            'content' => json_encode(['regular' => [['type' => 'Old flat rate', 'price' => '₦12,345']]]),
+        ]);
+        config(['booking.processing_fee' => 2400, 'booking.caution_fee' => 25000]);
+        $listing = Unit::factory()->create([
+            'title' => 'Deborah Haven Studio',
+            'unit_code' => 'DH-ST-01',
+            'city' => 'Badagry',
+            'bedrooms' => 0,
+            'price_per_night' => 60000.50,
+        ]);
+        Unit::factory()->create(['title' => 'Private Listing', 'status' => 'inactive', 'price_per_night' => 78888]);
+
+        $this->get(route('home'))->assertOk()
+            ->assertSee('Our Rates')
+            ->assertSee('Deborah Haven Studio')
+            ->assertSee('Badagry · DH-ST-01')
+            ->assertSee('₦60,000.50')
+            ->assertSee('href="'.route('booking.show', $listing->slug).'"', false)
+            ->assertSee('Processing fee: ₦2,400')
+            ->assertSee('Refundable caution deposit: ₦25,000')
+            ->assertDontSee('Private Listing')
+            ->assertDontSee('Old flat rate');
+
+        $listing->update(['price_per_night' => 72500]);
+        $this->get(route('home'))->assertOk()->assertSee('₦72,500')->assertDontSee('₦60,000.50');
+
+        $listing->update(['status' => 'inactive']);
+        $this->get(route('home'))->assertOk()->assertDontSee('Our Rates')->assertDontSee('Deborah Haven Studio');
+    }
+
     public function test_homepage_destinations_and_shortcuts_follow_active_listings(): void
     {
         HomepageSection::create(['section_key' => 'featured_properties', 'title' => 'Our Apartments', 'is_visible' => true]);

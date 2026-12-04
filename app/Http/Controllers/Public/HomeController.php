@@ -48,7 +48,16 @@ class HomeController extends Controller
             ->get();
 
         $sections = HomepageSection::orderBy('order')->get();
+        $rateListings = $sections->firstWhere('section_key', 'pricing')?->is_visible
+            ? Property::active()
+                ->where('price_per_night', '>', 0)
+                ->orderByDesc('bedrooms')
+                ->orderBy('price_per_night')
+                ->orderBy('id')
+                ->limit(4)
+                ->get(['title', 'slug', 'unit_code', 'city', 'bedrooms', 'price_per_night'])
+            : collect();
 
-        return view('public.home', compact('featuredProperties', 'recentReviews', 'amenities', 'recentBlogs', 'sections', 'destinations', 'activePropertyCount'));
+        return view('public.home', compact('featuredProperties', 'recentReviews', 'amenities', 'recentBlogs', 'sections', 'destinations', 'activePropertyCount', 'rateListings'));
     }
 }

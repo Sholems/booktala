@@ -5,7 +5,6 @@ $sectionsArray = $sections->keyBy('section_key');
 $sectionItems = fn ($key) => isset($sectionsArray[$key]) ? (json_decode($sectionsArray[$key]->content ?? '', true) ?: []) : [];
 $stats = $sectionItems('stats');
 $steps = $sectionItems('how_it_works');
-$pricing = $sectionItems('pricing');
 $testimonials = $sectionItems('reviews');
 $facilities = $sectionItems('amenities');
 @endphp

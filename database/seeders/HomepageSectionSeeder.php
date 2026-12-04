@@ -90,15 +90,7 @@ class HomepageSectionSeeder extends Seeder
                 'section_key' => 'pricing',
                 'title' => 'Our Rates',
                 'subtitle' => 'Simple, transparent nightly rates. VAT is shown before you pay.',
-                'content' => json_encode([
-                    'regular' => [
-                        ['type' => '3 Bedroom Apartment', 'price' => '₦150,000'],
-                        ['type' => '2 Bedroom Apartment', 'price' => '₦95,000'],
-                        ['type' => '1 Bedroom Apartment', 'price' => '₦65,000'],
-                        ['type' => 'Studio Apartment', 'price' => '₦45,000'],
-                    ],
-                    'party' => [],
-                ]),
+                'content' => null,
                 'order' => 6,
                 'is_visible' => true,
             ],

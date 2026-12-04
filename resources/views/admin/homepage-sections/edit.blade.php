@@ -33,10 +33,14 @@
             <textarea name="subtitle" rows="2" class="w-full px-4 py-2 border rounded">{{ $homepageSection->subtitle }}</textarea>
         </div>
         
-        <div class="mt-6">
-            <label class="block text-gray-700 text-sm mb-2">Content</label>
-            <textarea name="content" rows="4" class="w-full px-4 py-2 border rounded">{{ $homepageSection->content }}</textarea>
-        </div>
+        @if ($homepageSection->section_key === 'pricing')
+            <p class="mt-6 text-sm text-gray-600">Rates come from active listings. Change a nightly rate under Properties.</p>
+        @else
+            <div class="mt-6">
+                <label class="block text-gray-700 text-sm mb-2">Content</label>
+                <textarea name="content" rows="4" class="w-full px-4 py-2 border rounded">{{ $homepageSection->content }}</textarea>
+            </div>
+        @endif
         
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
             <div>
