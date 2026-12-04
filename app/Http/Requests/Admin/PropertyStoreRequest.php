@@ -3,6 +3,8 @@
 namespace App\Http\Requests\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 /**
  * Validation for PropertyController::store(). Access is checked by the route middleware.
@@ -14,10 +16,18 @@ class PropertyStoreRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (is_string($code = $this->input('unit_code'))) {
+            $this->merge(['unit_code' => Str::upper($code)]);
+        }
+    }
+
     public function rules(): array
     {
         return [
             'title' => 'required|string|max:191',
+            'unit_code' => ['bail', 'nullable', 'string', 'max:40', 'regex:/\A[A-Z0-9][A-Z0-9-]*\z/', Rule::unique('properties')],
             'description' => 'required',
             'address' => 'required|string|max:191',
             'city' => 'required|string|max:191',

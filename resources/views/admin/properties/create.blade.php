@@ -27,6 +27,8 @@
             <input type="text" name="title" value="{{ old('title') }}" class="w-full border rounded px-3 py-2" maxlength="191" required>
         </div>
         
+        @include('admin.properties._unit-code', ['property' => null])
+
         <div>
             <label class="block text-sm font-medium mb-2">City</label>
             <input type="text" name="city" value="{{ old('city') }}" class="w-full border rounded px-3 py-2" maxlength="191" required>

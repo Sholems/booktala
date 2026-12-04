@@ -99,6 +99,7 @@
             <div class="min-w-0 lg:col-span-2 lg:col-start-1 lg:row-start-1">
                 <div class="mb-4">
                     <h1 class="mb-1 break-words text-2xl font-bold leading-tight sm:text-3xl">{{ $property->title }}</h1>
+                    <p class="mb-1 break-words text-sm font-medium text-gray-700">Unit {{ $property->unit_code }}</p>
                     <p class="break-words text-sm text-gray-600"><i class="fas fa-map-marker-alt mr-1 md:mr-2" aria-hidden="true"></i>{{ implode(', ', array_unique(array_filter([$property->address, $property->city, $property->state]))) }}</p>
                 </div>
 

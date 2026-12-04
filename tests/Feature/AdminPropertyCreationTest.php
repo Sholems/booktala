@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Property;
+use App\Models\Site;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -51,6 +52,7 @@ class AdminPropertyCreationTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('properties', ['short_description' => $shortDescription]);
+        $this->assertStringStartsWith('UNIT-', Property::firstOrFail()->unit_code);
         $path = 'property-images/'.$image->hashName();
         $this->assertDatabaseHas('property_images', ['image_path' => $path, 'is_primary' => true]);
         $disk->assertExists($path);
@@ -82,6 +84,46 @@ class AdminPropertyCreationTest extends TestCase
             'meta_title' => 'Lekki Apartment | BookTala',
             'meta_description' => null,
         ]);
+    }
+
+    public function test_same_site_units_can_share_a_title_but_have_distinct_codes_and_links(): void
+    {
+        $this->signInAsAdmin();
+        $site = Site::create(['name' => 'Deborah Haven', 'address' => '1 Test Street', 'city' => 'Lekki', 'state' => 'Lagos']);
+        $list = route('admin.properties.index');
+        $data = $this->propertyData() + ['site_id' => $site->id];
+
+        foreach (['DH-2BR-01', 'DH-2BR-02', 'DH-ST-01', 'DH-ST-02'] as $code) {
+            $this->post(route('admin.properties.store'), $data + ['unit_code' => strtolower($code)])
+                ->assertRedirect($list)->assertSessionHasNoErrors();
+        }
+
+        $units = Property::where('site_id', $site->id)->get();
+        $this->assertCount(4, $units);
+        $this->assertCount(4, $units->pluck('slug')->unique());
+        $this->assertDatabaseCount('sites', 1);
+
+        $this->post(route('admin.properties.store'), $data + ['unit_code' => 'dh-st-01'])
+            ->assertSessionHasErrors('unit_code');
+        $this->assertDatabaseCount('properties', 4);
+
+        $studio = $units->firstWhere('unit_code', 'DH-ST-02');
+        $slug = $studio->slug;
+        $this->get(route('properties.show', $slug))->assertOk()->assertSee('Unit DH-ST-02');
+        $this->get(route('admin.properties.index', ['search' => 'dh-st-02']))->assertOk()
+            ->assertSee('DH-ST-02')->assertDontSee('DH-ST-01');
+        $this->get(route('frontdesk.reservations.create'))->assertOk()
+            ->assertSee('DH-ST-02 — Lekki Apartment — Deborah Haven');
+
+        $update = $data + ['slug' => $slug, 'status' => 'active', 'is_featured' => false];
+        $this->put(route('admin.properties.update', $studio), $update + ['unit_code' => 'DH-ST-01'])
+            ->assertSessionHasErrors('unit_code');
+        $this->put(route('admin.properties.update', $studio), $update + ['unit_code' => ''])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('DH-ST-02', $studio->fresh()->unit_code);
+        $this->put(route('admin.properties.update', $studio), $update + ['unit_code' => 'dh-st-03'])
+            ->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('properties', ['id' => $studio->id, 'unit_code' => 'DH-ST-03', 'slug' => $slug]);
     }
 
     private function signInAsAdmin(): void

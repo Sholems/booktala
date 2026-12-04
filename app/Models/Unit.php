@@ -92,6 +92,7 @@ class Unit extends Model
     {
         return SlugOptions::create()
             ->generateSlugsFrom('title')
+            ->skipGenerateWhen(fn () => $this->exists && ! $this->isDirty(['title', 'slug']))
             ->saveSlugsTo('slug');
     }
 

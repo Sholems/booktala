@@ -206,6 +206,7 @@
 
                         <div class="p-4 md:p-5">
                             <h3 class="text-lg md:text-xl font-bold text-primary mb-1">{{ $property->title }}</h3>
+                            <p class="mb-1 break-words text-sm text-gray-600">Unit {{ $property->unit_code }}</p>
                             <p class="text-sm text-gray-600 mb-3"><i class="fas fa-map-marker-alt mr-1"></i>{{ $property->city }}, {{ $property->state }}</p>
 
                             <div class="grid grid-cols-3 gap-2 text-xs md:text-sm text-gray-600 mb-3">

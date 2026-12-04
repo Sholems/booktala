@@ -4,7 +4,10 @@
 
 @section('content')
 <div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-    <h2 class="text-2xl font-bold">{{ $property->title }}</h2>
+    <div>
+        <h2 class="text-2xl font-bold">{{ $property->title }}</h2>
+        <p class="break-words text-sm font-medium text-gray-600">{{ $property->unit_code }} · {{ $property->site?->name }}</p>
+    </div>
     <div class="flex gap-2">
         <a href="{{ route('admin.properties.index') }}" class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600">
             <i class="fas fa-arrow-left mr-2"></i>Back

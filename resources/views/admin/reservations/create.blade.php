@@ -78,7 +78,7 @@
                     <select id="unit_id" name="unit_id" class="{{ $controlClass('unit_id') }}" required aria-invalid="{{ $errors->has('unit_id') ? 'true' : 'false' }}">
                         <option value="">Select unit</option>
                         @foreach($units as $unit)
-                            <option value="{{ $unit->id }}" data-site="{{ $unit->site_id }}" @selected(old('unit_id') == $unit->id)>{{ $unit->title }} — {{ $unit->site->name }}</option>
+                            <option value="{{ $unit->id }}" data-site="{{ $unit->site_id }}" @selected(old('unit_id') == $unit->id)>{{ $unit->unit_code }} — {{ $unit->title }} — {{ $unit->site->name }}</option>
                         @endforeach
                     </select>
                     @error('unit_id')<p class="mt-2 text-sm font-medium text-red-600">{{ $message }}</p>@enderror

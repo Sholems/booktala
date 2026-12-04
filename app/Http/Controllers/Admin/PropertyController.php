@@ -13,10 +13,12 @@ use App\Models\PropertyImage;
 use App\Models\Site;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class PropertyController extends Controller
 {
@@ -24,12 +26,13 @@ class PropertyController extends Controller
 
     public function index(Request $request)
     {
-        $query = Property::with(['images', 'amenities']);
+        $query = Property::with(['images', 'amenities', 'site']);
 
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
+                    ->orWhereLike('unit_code', "%{$search}%")
                     ->orWhere('city', 'like', "%{$search}%")
                     ->orWhere('state', 'like', "%{$search}%")
                     ->orWhere('address', 'like', "%{$search}%");
@@ -60,12 +63,17 @@ class PropertyController extends Controller
     {
         $validated = $request->validated();
 
-        $validated['slug'] = Str::slug($validated['title']);
+        $slug = rtrim(substr(Str::slug($validated['title']), 0, 145), '-') ?: 'apartment';
+        $validated['slug'] = isset($validated['unit_code']) ? $slug.'-'.Str::lower($validated['unit_code']) : $slug;
         $validated['created_by'] = auth()->check() ? auth()->user()->id : 1;
         $validated['is_featured'] = $request->boolean('is_featured');
         $validated['status'] = $validated['status'] ?? 'active';
 
-        $property = Property::create($validated);
+        try {
+            $property = DB::transaction(fn () => Property::create($validated));
+        } catch (UniqueConstraintViolationException $exception) {
+            $this->throwPropertyCodeConflict($exception);
+        }
 
         if ($request->amenities) {
             $property->amenities()->attach($request->amenities);
@@ -88,7 +96,7 @@ class PropertyController extends Controller
 
     public function show(Property $property)
     {
-        $property->load(['images', 'amenities']);
+        $property->load(['images', 'amenities', 'site']);
 
         return view('admin.properties.show', compact('property'));
     }
@@ -110,9 +118,13 @@ class PropertyController extends Controller
         }
         $validated['is_featured'] = $request->boolean('is_featured');
 
-        // Keep the current owner and site when the fields are left blank.
-        $validated = array_filter($validated, fn ($v, $k) => ! in_array($k, ['owner_id', 'site_id'], true) || $v !== null, ARRAY_FILTER_USE_BOTH);
-        $property->update($validated);
+        // Keep the current identity and ownership when optional fields are left blank.
+        $validated = array_filter($validated, fn ($v, $k) => ! in_array($k, ['unit_code', 'owner_id', 'site_id'], true) || $v !== null, ARRAY_FILTER_USE_BOTH);
+        try {
+            $property->update($validated);
+        } catch (UniqueConstraintViolationException $exception) {
+            $this->throwPropertyCodeConflict($exception);
+        }
 
         $property->amenities()->sync($request->input('amenities', []));
 
@@ -258,6 +270,15 @@ class PropertyController extends Controller
     /**
      * Owners and sites for the property form.
      */
+    private function throwPropertyCodeConflict(UniqueConstraintViolationException $exception): never
+    {
+        if ($exception->index === 'properties_unit_code_unique' || $exception->columns === ['unit_code']) {
+            throw ValidationException::withMessages(['unit_code' => 'This unit code is already in use.']);
+        }
+
+        throw $exception;
+    }
+
     private function ownershipOptions(): array
     {
         return [

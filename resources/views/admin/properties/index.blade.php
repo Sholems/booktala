@@ -14,7 +14,7 @@
 <div class="bg-white rounded-lg shadow p-4 mb-6">
     <form method="GET" action="{{ route('admin.properties.index') }}" class="flex flex-col md:flex-row gap-4">
         <div class="flex-1">
-            <input type="text" name="search" value="{{ request('search') }}" placeholder="Search properties..." 
+            <input type="text" name="search" value="{{ request('search') }}" placeholder="Search by property or unit code"
                 class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
         </div>
         <div class="md:w-40">
@@ -74,8 +74,14 @@
                     <td class="px-6 py-4">
                         <input type="checkbox" form="bulkActionForm" name="property_ids[]" value="{{ $property->id }}" class="property-checkbox rounded border-gray-300">
                     </td>
-                    <td class="px-6 py-4" data-label="Title">{{ $property->title }}</td>
-                    <td class="px-6 py-4" data-label="Location">{{ $property->city }}, {{ $property->state }}</td>
+                    <td class="px-6 py-4" data-label="Title">
+                        {{ $property->title }}
+                        <span class="block break-words text-sm font-medium text-gray-600">{{ $property->unit_code }}</span>
+                    </td>
+                    <td class="px-6 py-4" data-label="Location">
+                        {{ $property->site?->name ?? $property->city }}
+                        <span class="block text-sm text-gray-600">{{ $property->city }}, {{ $property->state }}</span>
+                    </td>
                     <td class="px-6 py-4" data-label="Price">₦{{ number_format($property->price_per_night) }}</td>
                     <td class="px-6 py-4" data-label="Status">
                         <span class="px-2 py-1 text-xs rounded-full 

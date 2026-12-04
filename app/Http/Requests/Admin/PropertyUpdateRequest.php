@@ -2,10 +2,9 @@
 
 namespace App\Http\Requests\Admin;
 
-use App\Models\Owner;
-use App\Models\Property;
-use App\Models\Site;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 /**
  * Validation for PropertyController::update(). Access is checked by the route middleware.
@@ -17,10 +16,18 @@ class PropertyUpdateRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (is_string($code = $this->input('unit_code'))) {
+            $this->merge(['unit_code' => Str::upper($code)]);
+        }
+    }
+
     public function rules(): array
     {
         return [
             'title' => 'required',
+            'unit_code' => ['bail', 'nullable', 'string', 'max:40', 'regex:/\A[A-Z0-9][A-Z0-9-]*\z/', Rule::unique('properties')->ignore($this->route('property'))],
             'slug' => 'required',
             'description' => 'required',
             'address' => 'required',
