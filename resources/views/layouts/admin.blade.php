@@ -150,6 +150,9 @@ $totalAlerts = $adminUnreadMsgCount + $adminUnreadNotifs;
                     <p class="text-[11px] font-bold text-slate-500 uppercase tracking-widest px-3 mb-3">Analytics</p>
                     <div class="space-y-1">
                         <x-nav-link route="admin.reports.index" active="admin.reports.*" icon="fa-chart-pie">Reports</x-nav-link>
+                        @can('report.view')
+                            <x-nav-link route="admin.website-activity.index" active="admin.website-activity.*" icon="fa-chart-line">Website Activity</x-nav-link>
+                        @endcan
                         <x-nav-link route="admin.reports.sites" active="admin.reports.sites*" icon="fa-city">Site Report</x-nav-link>
                         <a href="{{ route('admin.ical.url') }}" target="_blank" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 group hover:bg-slate-800/50 hover:text-white">
                             <i class="fas fa-calendar-week w-5 text-sm"></i>

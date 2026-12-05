@@ -14,9 +14,12 @@ use App\Http\Controllers\Public\PageController;
 use App\Http\Controllers\Public\PropertyController;
 use App\Http\Controllers\Public\PropertyShareImageController;
 use App\Http\Controllers\Public\StorageController;
+use App\Http\Controllers\Public\WebsiteActivityController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::post('/website-activity', [WebsiteActivityController::class, 'store'])
+    ->middleware(['signed:relative', 'throttle:60,1'])->name('website.activity.store');
 Route::get('/media/{path}', [StorageController::class, 'show'])
     ->where('path', '.*')
     ->name('public.media');

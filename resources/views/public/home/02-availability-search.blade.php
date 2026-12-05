@@ -1,7 +1,7 @@
 <!-- Floating Availability Search Engine -->
 <section class="relative z-30 -mt-10 md:-mt-14 mb-4">
     <div class="container mx-auto px-4 md:px-6 max-w-5xl">
-        <form action="{{ route('properties.index') }}" method="GET" class="bg-white rounded-2xl shadow-xl shadow-slate-900/15 border border-gray-100 p-3 md:p-4">
+        <form action="{{ route('properties.index') }}" method="GET" data-activity-search class="bg-white rounded-2xl shadow-xl shadow-slate-900/15 border border-gray-100 p-3 md:p-4">
             <input type="hidden" name="match_city" value="1">
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-3 items-center">
                 <!-- Location -->

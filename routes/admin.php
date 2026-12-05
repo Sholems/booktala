@@ -41,6 +41,7 @@ use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\StaffScheduleController;
 use App\Http\Controllers\Admin\TaskController;
 use App\Http\Controllers\Admin\TaxComplianceController;
+use App\Http\Controllers\Admin\WebsiteActivityController;
 use App\Http\Controllers\Admin\WhatsAppController;
 use App\Http\Controllers\NotificationController;
 use Illuminate\Support\Facades\Route;
@@ -228,6 +229,8 @@ Route::prefix('admin')->middleware(['auth', 'role:super_admin|admin'])->group(fu
     Route::post('/invoices/{invoice}/mark-paid', [InvoiceController::class, 'markAsPaid'])->name('admin.invoices.mark-paid')->middleware('can:reservation.manage');
 
     Route::get('/reports', [ReportController::class, 'index'])->name('admin.reports.index')->middleware('can:report.view');
+    Route::get('/website-activity', [WebsiteActivityController::class, 'index'])
+        ->name('admin.website-activity.index')->middleware('can:report.view');
     Route::get('/reports/revenue', [ReportController::class, 'revenue'])->name('admin.reports.revenue')->middleware('can:report.view');
     Route::get('/reports/occupancy', [ReportController::class, 'occupancy'])->name('admin.reports.occupancy')->middleware('can:report.view');
     Route::get('/reports/guests', [ReportController::class, 'guests'])->name('admin.reports.guests')->middleware('can:report.view');

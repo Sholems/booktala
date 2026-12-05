@@ -87,7 +87,7 @@
                         </button>
                     </div>
 
-                    <form action="{{ route('properties.index') }}" method="GET">
+                    <form action="{{ route('properties.index') }}" method="GET" data-activity-search>
                         @if ($matchCity && $filterCity !== '')
                             <input type="hidden" name="match_city" value="1">
                         @endif
