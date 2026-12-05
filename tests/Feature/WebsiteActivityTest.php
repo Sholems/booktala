@@ -23,13 +23,18 @@ class WebsiteActivityTest extends TestCase
             ->assertSee('data-website-activity="'.e($endpoint).'"', false);
 
         $visit = ['source' => 'social', 'screen' => 'compact'];
+        // The same visitor reloading counts once; a second visitor adds one.
         $this->postJson($endpoint, $visit + ['event' => 'view'])->assertNoContent();
         $this->postJson($endpoint, $visit + ['event' => 'view'])->assertNoContent();
         $this->postJson($endpoint, $visit + ['event' => 'share'])->assertNoContent();
+        $this->postJson($endpoint, $visit + ['event' => 'share'])->assertNoContent();
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2'])
+            ->postJson($endpoint, $visit + ['event' => 'view'])->assertNoContent();
 
         $this->assertDatabaseHas('website_activity_daily', ['page' => $path, 'event' => 'view', 'total' => 2] + $visit);
         $this->assertDatabaseHas('website_activity_daily', ['page' => $path, 'event' => 'share', 'total' => 1] + $visit);
         $this->assertDatabaseCount('website_activity_daily', 2);
+        $this->assertDatabaseHas('website_visitors_daily', ['day' => today()->toDateString(), 'visitors' => 2]);
     }
 
     public function test_collector_rejects_unsigned_or_unexpected_events_and_respects_opt_out(): void

@@ -112,7 +112,8 @@
                 @else
                     <div class="grid grid-cols-2 gap-3">
                         @foreach($inspection->before_photos as $index => $photo)
-                        @php($photoUrl = str_starts_with($photo, 'http') ? $photo : route('admin.inspections.photo', [$inspection, 'before', $index]))
+                        {{-- Use the block form of the php directive here: this view also has a php block below, and mixing the one-line form with a block breaks Blade's compiler. --}}
+                        @php $photoUrl = str_starts_with($photo, 'http') ? $photo : route('admin.inspections.photo', [$inspection, 'before', $index]); @endphp
                         <a href="{{ $photoUrl }}" target="_blank" class="block aspect-video bg-slate-100 rounded-lg overflow-hidden border border-slate-200 hover:opacity-90 transition relative group">
                             <img src="{{ $photoUrl }}" alt="Before Cleaning" class="w-full h-full object-cover">
                             <span class="absolute bottom-1 right-1 bg-black/60 text-white text-[10px] px-1.5 py-0.5 rounded opacity-0 group-hover:opacity-100 transition">Zoom</span>
@@ -139,7 +140,7 @@
                 @else
                     <div class="grid grid-cols-2 gap-3">
                         @foreach($inspection->after_photos as $index => $photo)
-                        @php($photoUrl = str_starts_with($photo, 'http') ? $photo : route('admin.inspections.photo', [$inspection, 'after', $index]))
+                        @php $photoUrl = str_starts_with($photo, 'http') ? $photo : route('admin.inspections.photo', [$inspection, 'after', $index]); @endphp
                         <a href="{{ $photoUrl }}" target="_blank" class="block aspect-video bg-slate-100 rounded-lg overflow-hidden border border-slate-200 hover:opacity-90 transition relative group">
                             <img src="{{ $photoUrl }}" alt="After Cleaning" class="w-full h-full object-cover">
                             <span class="absolute bottom-1 right-1 bg-black/60 text-white text-[10px] px-1.5 py-0.5 rounded opacity-0 group-hover:opacity-100 transition">Zoom</span>

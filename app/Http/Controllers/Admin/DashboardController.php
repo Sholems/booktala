@@ -11,7 +11,6 @@ use App\Models\Review;
 use App\Models\Task;
 use App\Services\OperationsOverview;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class DashboardController extends Controller
 {
@@ -54,6 +53,7 @@ class DashboardController extends Controller
         $topProperties = Property::withCount(['reservations' => function ($q) {
             $q->where('payment_status', 'paid');
         }])
+            ->with('primaryImage')
             ->orderByDesc('reservations_count')
             ->take(5)
             ->get();
@@ -123,27 +123,11 @@ class DashboardController extends Controller
 
     private function countUnreadMessages(): int
     {
-        if (Schema::hasColumn('messages', 'is_read')) {
-            return Message::where('is_read', false)->count();
-        }
-
-        if (Schema::hasColumn('messages', 'read')) {
-            return Message::where('read', false)->count();
-        }
-
-        return 0;
+        return Message::where('read', false)->count();
     }
 
     private function countPendingReviews(): int
     {
-        if (Schema::hasColumn('reviews', 'status')) {
-            return Review::where('status', 'pending')->count();
-        }
-
-        if (Schema::hasColumn('reviews', 'is_published')) {
-            return Review::where('is_published', false)->count();
-        }
-
-        return 0;
+        return Review::where('is_published', false)->count();
     }
 }

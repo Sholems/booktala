@@ -231,6 +231,8 @@ Route::prefix('admin')->middleware(['auth', 'role:super_admin|admin'])->group(fu
     Route::get('/reports', [ReportController::class, 'index'])->name('admin.reports.index')->middleware('can:report.view');
     Route::get('/website-activity', [WebsiteActivityController::class, 'index'])
         ->name('admin.website-activity.index')->middleware('can:report.view');
+    Route::get('/website-activity/export', [WebsiteActivityController::class, 'export'])
+        ->name('admin.website-activity.export')->middleware('can:report.export');
     Route::get('/reports/revenue', [ReportController::class, 'revenue'])->name('admin.reports.revenue')->middleware('can:report.view');
     Route::get('/reports/occupancy', [ReportController::class, 'occupancy'])->name('admin.reports.occupancy')->middleware('can:report.view');
     Route::get('/reports/guests', [ReportController::class, 'guests'])->name('admin.reports.guests')->middleware('can:report.view');

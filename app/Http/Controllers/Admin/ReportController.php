@@ -302,12 +302,15 @@ class ReportController extends Controller
             ->groupBy('loyalty_tier')
             ->get();
 
+        // Ranked in the database: loading every customer to sort in PHP does not scale.
         $topGuests = User::role('customer')
+            ->whereHas('guestProfile')
             ->with('guestProfile')
-            ->get()
-            ->filter(fn ($u) => $u->guestProfile)
-            ->sortByDesc(fn ($u) => $u->guestProfile->total_spent ?? 0)
-            ->take(10);
+            ->orderByDesc(
+                GuestProfile::select('total_spent')->whereColumn('guest_profiles.user_id', 'users.id')->limit(1)
+            )
+            ->limit(10)
+            ->get();
 
         return view('admin.reports.guests', compact('guests', 'newGuestsByMonth', 'loyaltyTiers', 'topGuests', 'startDate', 'endDate'));
     }

@@ -11,14 +11,32 @@ function sourceCategory() {
     return 'referral';
 }
 
+// UTM tags on the landing link are kept for the rest of the visit (this tab
+// only), so later pages and the booking are credited to the same campaign.
+function campaignTags() {
+    const keys = ['utm_source', 'utm_medium', 'utm_campaign'];
+    const params = new URLSearchParams(location.search);
+    try {
+        if (keys.some((key) => params.get(key))) {
+            const tags = Object.fromEntries(keys.map((key) => [key, (params.get(key) || '').slice(0, 100)]));
+            sessionStorage.setItem('booktala-campaign', JSON.stringify(tags));
+            return tags;
+        }
+        return JSON.parse(sessionStorage.getItem('booktala-campaign') || 'null') || {};
+    } catch {
+        return {};
+    }
+}
+
 const { websiteActivity: endpoint, activityToken: token } = document.body.dataset;
 
 if (endpoint && token && navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1') {
     const source = sourceCategory();
     const screen = matchMedia('(max-width: 767px)').matches ? 'compact' : 'wide';
+    const campaign = campaignTags();
 
     const track = (event) => {
-        const data = new URLSearchParams({ event, source, screen, _token: token });
+        const data = new URLSearchParams({ event, source, screen, ...campaign, _token: token });
         if (!navigator.sendBeacon?.(endpoint, data)) {
             fetch(endpoint, { method: 'POST', body: data, keepalive: true }).catch(() => {});
         }

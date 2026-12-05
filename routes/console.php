@@ -20,3 +20,11 @@ Schedule::command('ota:sync')->everyFifteenMinutes()->withoutOverlapping()->onOn
 
 // Mature affiliate commissions 24 hours post-stay
 Schedule::command('affiliates:mature-commissions')->hourly()->withoutOverlapping()->onOneServer();
+
+// Website activity keeps two years of daily counts.
+Schedule::command('website-activity:prune')->dailyAt('3:10')->onOneServer();
+
+// Telescope is a local debugging tool; keep only the last two days of entries.
+if (config('telescope.enabled')) {
+    Schedule::command('telescope:prune --hours=48')->daily()->onOneServer();
+}

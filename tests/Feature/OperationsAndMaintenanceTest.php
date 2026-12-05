@@ -174,6 +174,26 @@ class OperationsAndMaintenanceTest extends TestCase
         $this->assertSame('available', $this->unit->fresh()->status);
     }
 
+    public function test_supervisor_can_open_inspection_with_before_and_after_photos(): void
+    {
+        $inspection = HousekeepingInspection::create([
+            'task_id' => $this->task->id,
+            'unit_id' => $this->unit->id,
+            'cleaner_id' => $this->cleaner->id,
+            'status' => HousekeepingInspection::STATUS_PENDING_REVIEW,
+            'checklist' => HousekeepingInspection::defaultChecklist(),
+            'before_photos' => ['housekeeping_inspections/before1.jpg'],
+            'after_photos' => ['https://cdn.example.test/after1.jpg'],
+            'cleaner_notes' => 'Photos attached.',
+            'submitted_at' => now(),
+        ]);
+
+        $this->actingAs($this->admin)->get(route('admin.inspections.show', $inspection))
+            ->assertOk()
+            ->assertSee(route('admin.inspections.photo', [$inspection, 'before', 0]), false)
+            ->assertSee('https://cdn.example.test/after1.jpg', false);
+    }
+
     public function test_supervisor_rejects_inspection_unit_stays_in_cleaning(): void
     {
         $inspection = HousekeepingInspection::create([

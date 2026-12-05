@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\BookingService;
 use App\Services\PaymentService;
 use App\Services\PricingService;
+use App\Support\WebsiteActivity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -95,6 +96,7 @@ class BookingController extends Controller
             [$reservation, $authorizationUrl] = $this->bookingService->startBooking($user, $property, $request->only([
                 'check_in', 'check_out', 'guests', 'discount_code', 'special_requests', 'payment_mode',
             ]));
+            WebsiteActivity::countBooking($request);
 
             return response()->json([
                 'success' => true,

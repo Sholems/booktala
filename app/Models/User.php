@@ -66,6 +66,12 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
         return $this->hasMany(Reservation::class);
     }
 
+    /** Loyalty and stay totals for a guest account. */
+    public function guestProfile(): HasOne
+    {
+        return $this->hasOne(GuestProfile::class);
+    }
+
     public function guest(): HasOne
     {
         return $this->hasOne(Guest::class);
