@@ -322,7 +322,7 @@
                     <!-- Quick Support Contact -->
                     <div class="mt-6 pt-4 border-t border-gray-100 flex items-center justify-center gap-2 text-xs text-gray-500">
                         <i class="fab fa-whatsapp text-emerald-600 text-sm"></i>
-                        <span>Need booking assistance? <a href="https://wa.me/2349116110242?text={{ urlencode('Hi BookTala, I have a question about booking ' . $property->title) }}" target="_blank" class="text-emerald-700 font-semibold hover:underline">Chat on WhatsApp</a></span>
+                        <span>Need booking assistance? <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', \App\Models\Setting::get('phone', config('brand.phone'))) }}?text={{ urlencode('Hi BookTala, I have a question about booking ' . $property->title) }}" target="_blank" class="text-emerald-700 font-semibold hover:underline">Chat on WhatsApp</a></span>
                     </div>
 
                 </div>

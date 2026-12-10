@@ -348,7 +348,7 @@
             <span class="text-base font-black text-primary">₦{{ number_format($property->price_per_night) }}</span>
         </div>
         <div class="flex items-center gap-2">
-            <a href="https://wa.me/2349116110242?text={{ urlencode('Hi BookTala Concierge, enquiry for ' . $property->title) }}" target="_blank" rel="noopener noreferrer" data-activity-click="contact" class="flex size-11 shrink-0 items-center justify-center rounded-xl border border-emerald-500 bg-emerald-50 text-lg text-emerald-700" aria-label="Chat on WhatsApp">
+            <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', \App\Models\Setting::get('phone', config('brand.phone'))) }}?text={{ urlencode('Hi BookTala Concierge, enquiry for ' . $property->title) }}" target="_blank" rel="noopener noreferrer" data-activity-click="contact" class="flex size-11 shrink-0 items-center justify-center rounded-xl border border-emerald-500 bg-emerald-50 text-lg text-emerald-700" aria-label="Chat on WhatsApp">
                 <i class="fab fa-whatsapp" aria-hidden="true"></i>
             </a>
             <a href="#property-booking" class="inline-flex min-h-11 items-center rounded-xl bg-primary px-3 text-sm font-bold text-white sm:px-5">

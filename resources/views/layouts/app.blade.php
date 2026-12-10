@@ -158,7 +158,7 @@ $socialLinks = array_filter([
                     <a href="{{ route('login') }}" class="block w-full text-center px-4 py-2.5 border border-primary text-primary rounded-xl font-bold text-sm">Login</a>
                     <a href="{{ route('register') }}" class="block w-full text-center px-4 py-2.5 bg-accent text-white rounded-xl font-bold text-sm shadow-sm">Register</a>
                 @endauth
-                <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', config('brand.phone')) }}" target="_blank" rel="noopener noreferrer" class="block w-full text-center px-4 py-2.5 bg-emerald-600 text-white rounded-xl font-bold text-sm shadow-sm">
+                <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $sitePhone) }}" target="_blank" rel="noopener noreferrer" class="block w-full text-center px-4 py-2.5 bg-emerald-600 text-white rounded-xl font-bold text-sm shadow-sm">
                     <i class="fab fa-whatsapp mr-1.5"></i> WhatsApp Concierge
                 </a>
             </div>

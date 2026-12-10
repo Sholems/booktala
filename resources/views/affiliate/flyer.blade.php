@@ -1,6 +1,6 @@
 @php
 $siteName = \App\Models\Setting::get('site_name', config('brand.name', 'BookTala'));
-$phone = config('brand.phone', '+234 814 000 8252');
+$phone = \App\Models\Setting::get('phone', config('brand.phone'));
 $email = config('brand.email', 'concierge@booktala.com');
 @endphp
 <!DOCTYPE html>

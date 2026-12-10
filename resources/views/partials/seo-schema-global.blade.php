@@ -1,7 +1,7 @@
 @php
     $siteName = \App\Models\Setting::get('site_name', config('brand.name', 'BookTala'));
     $siteEmail = \App\Models\Setting::get('email', config('brand.email', 'concierge@booktala.com'));
-    $sitePhone = \App\Models\Setting::get('phone', config('brand.phone', '+234 814 000 8252'));
+    $sitePhone = \App\Models\Setting::get('phone', config('brand.phone'));
     $siteAddress = \App\Models\Setting::get('address', config('brand.address', 'Plot 14, Admiralty Way, Lekki Phase 1, Lagos, Nigeria'));
     $companyName = \App\Models\Setting::get('company_name', config('brand.owner', 'G-Briel Property Ltd'));
     $logoUrl = asset('images/booktala-logo.png');

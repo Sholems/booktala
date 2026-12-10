@@ -320,7 +320,7 @@
                             <div class="company-sub">Operated by {{ $companyName ?? 'G-Briel Property Ltd' }}</div>
                             <div class="company-contact">
                                 {{ $siteAddress ?? 'Plot 14, Admiralty Way, Lekki Phase 1, Lagos, Nigeria' }}<br>
-                                Tel: {{ $sitePhone ?? '+234 814 000 8252' }} &nbsp;|&nbsp; Email: {{ $siteEmail ?? 'concierge@booktala.com' }}
+                                Tel: {{ $sitePhone ?? config('brand.phone') }} &nbsp;|&nbsp; Email: {{ $siteEmail ?? 'concierge@booktala.com' }}
                             </div>
                         </td>
                     </tr>

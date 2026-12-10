@@ -297,19 +297,19 @@ class SendchampService
 
     /**
      * Format raw phone numbers for Sendchamp
-     * Sendchamp expects country code without '+' (e.g. 2349116110242)
+     * Sendchamp expects country code without '+' (e.g. 2348012345678)
      */
     public function formatPhone(string $phone): string
     {
         // Strip everything except numbers
         $digits = preg_replace('/[^0-9]/', '', $phone);
 
-        // If local Nigerian number starting with 0 (e.g. 09116110242), convert to 2349116110242
+        // If local Nigerian number starting with 0 (e.g. 08012345678), convert to 2348012345678
         if (str_starts_with($digits, '0') && strlen($digits) === 11) {
             return '234'.substr($digits, 1);
         }
 
-        // If 10 digits without leading 0 (e.g. 9116110242), prefix 234
+        // If 10 digits without leading 0 (e.g. 8012345678), prefix 234
         if (strlen($digits) === 10) {
             return '234'.$digits;
         }

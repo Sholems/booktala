@@ -82,7 +82,7 @@
             <i class="fas fa-arrow-right text-xs"></i>
         </button>
 
-        <a href="https://wa.me/2349116110242?text={{ urlencode('Hi BookTala Concierge, I have an enquiry about ' . $property->title . ':') }}" target="_blank" rel="noopener noreferrer" data-activity-click="contact" class="mt-2.5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-500 bg-emerald-50/50 px-3 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-100">
+        <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', \App\Models\Setting::get('phone', config('brand.phone'))) }}?text={{ urlencode('Hi BookTala Concierge, I have an enquiry about ' . $property->title . ':') }}" target="_blank" rel="noopener noreferrer" data-activity-click="contact" class="mt-2.5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-500 bg-emerald-50/50 px-3 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-100">
             <i class="fab fa-whatsapp text-emerald-600 text-base"></i>
             <span>Ask Host on WhatsApp</span>
         </a>

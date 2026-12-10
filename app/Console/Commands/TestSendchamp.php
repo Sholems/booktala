@@ -13,7 +13,7 @@ class TestSendchamp extends Command
      * @var string
      */
     protected $signature = 'sendchamp:test 
-                            {phone? : The recipient phone number (e.g. 09116110242 or +2349116110242)}
+                            {phone? : The recipient phone number (e.g. 08012345678 or +2348012345678)}
                             {--channel=sms : Delivery channel (sms, whatsapp, otp)}
                             {--message= : Custom text message to dispatch}
                             {--balance : Query wallet balance only}';
@@ -63,7 +63,7 @@ class TestSendchamp extends Command
 
         $phone = $this->argument('phone');
         if (! $phone) {
-            $phone = $this->ask('Enter destination phone number (e.g. 09116110242)');
+            $phone = $this->ask('Enter destination phone number (e.g. 08012345678)');
         }
 
         if (empty($phone)) {
